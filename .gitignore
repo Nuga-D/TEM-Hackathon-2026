@@ -53,6 +53,7 @@ tmp/
 temp/
 scratch/
 cache/
+_external/
 
 # Build and packaging outputs
 build/

@@ -1,14 +1,14 @@
 # TEM-view Hackathon 2026: Sample, Instrument or Beam?
 
 This private collaboration repository contains the completed Phase 1 audit, Phase 2 physics-guided modeling work,
-and the Phase 3A.1 physical audit
+the Phase 3A.1 physical audit, and Phase 3A.2 physics-feature validation
 for TEM-view Hackathon Challenge 5, “Distinguishing Real Features from Artifacts — Sample, Instrument or Beam?”
 
 The protected checkpoint remains **Phase 2 complete**. The independent `phase3a-physics` branch adds a
 development-only physical audit of instrument failures. The repository includes the unchanged official baseline audit, noise-aware
 registration and detector persistence, 20 interpretable physical features, transparent rules, classical machine
-learning validation, ablations, publication figures, and technical reports. Phase 3A.1 proposes but does not implement
-new features; it contains no retraining or final competition predictions.
+learning validation, ablations, publication figures, and technical reports. Phase 3A.2 adds six validated,
+label-free physical measurements without retraining a classifier or generating competition predictions.
 
 ## Current result and scientific caution
 
@@ -25,9 +25,10 @@ TEM data. See `docs/phase2/PHASE2_TECHNICAL_REPORT.md` for the complete interpre
 ├── src/
 │   ├── phase1_analysis.py       # Phase 1 baseline audit and dataset analysis
 │   ├── phase2/                  # Registration, detector, features, models, validation
-│   └── phase3a1/                # Development-only physical audit scripts and checks
+│   ├── phase3a1/                # Development-only physical audit scripts and checks
+│   └── phase3a2/                # Physics features, synthetic validation, exchange tooling
 ├── notebooks/                   # Project notebook index; official starter stays in submodule
-├── results/                     # Versioned Phase 1/2 outputs and Phase 3A.1 audit
+├── results/                     # Versioned Phase 1/2 outputs and Phase 3A deliverables
 ├── figures/                     # Versioned audit and publication figures
 ├── docs/
 │   ├── PHASE1_TECHNICAL_REPORT.md
@@ -154,5 +155,31 @@ On the `phase3a-physics` branch, use the existing Phase 2 environment:
 .\.venv\Scripts\python.exe -m src.phase3a1.verify_audit
 ```
 
-See `results/phase3a1/README.md` and `results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md`. Phase 3A.2 is intentionally
-not started pending team review.
+See `results/phase3a1/README.md` and `results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md`.
+
+## Reproduce Phase 3A.2 feature validation
+
+The frozen synthetic optical validation requires Node.js and a local, ignored checkout of TEM-view. It is not added
+as a nested repository or redistributed dataset:
+
+```powershell
+git clone https://github.com/Advanced-EM/TEM-view.git _external/TEM-view
+git -C _external/TEM-view checkout 54f8bba11a448ea0872020695580ede2923d27b8
+```
+
+Then run:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.phase3a2.synthetic_validation
+.\.venv\Scripts\python.exe -m src.phase3a2.document_features
+.\.venv\Scripts\python.exe -m src.phase3a2.extract_development
+.\.venv\Scripts\python.exe -m src.phase3a2.visualize_phase3a2
+.\.venv\Scripts\python.exe -m src.phase3a2.write_report
+.\.venv\Scripts\python.exe -m src.phase3a2.validate_features
+.\.venv\Scripts\python.exe -m src.phase3a2.verify_phase3a2
+```
+
+On first connection, `official/kit/temview_kit` automatically applies its versioned compatibility patches to this
+ignored checkout. The already-versioned Phase 3A.2 tables record the exact simulator commit and seeds. See
+`results/phase3a2/README.md` and `results/phase3a2/PHASE3A2_FEATURE_DEVELOPMENT_REPORT.md` for the exchange contract,
+accepted/rejected features, and scientific limitations. Stop at this milestone pending team review.
