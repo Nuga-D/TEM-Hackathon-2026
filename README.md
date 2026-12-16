@@ -1,14 +1,15 @@
 # TEM-view Hackathon 2026: Sample, Instrument or Beam?
 
 This private collaboration repository contains the completed Phase 1 audit, Phase 2 physics-guided modeling work,
-the Phase 3A.1 physical audit, and Phase 3A.2 physics-feature validation
+the Phase 3A.1 physical audit, Phase 3A.2 physics-feature validation, and the final Phase 3A.3 physics freeze
 for TEM-view Hackathon Challenge 5, “Distinguishing Real Features from Artifacts — Sample, Instrument or Beam?”
 
 The protected checkpoint remains **Phase 2 complete**. The independent `phase3a-physics` branch adds a
 development-only physical audit of instrument failures. The repository includes the unchanged official baseline audit, noise-aware
 registration and detector persistence, 20 interpretable physical features, transparent rules, classical machine
 learning validation, ablations, publication figures, and technical reports. Phase 3A.2 adds six validated,
-label-free physical measurements without retraining a classifier or generating competition predictions.
+label-free physical measurements without retraining a classifier or generating competition predictions. Phase 3A.3
+adds end-to-end audit corrections, freezes the 26-feature exchange schema, and hands it over for joint integration.
 
 ## Current result and scientific caution
 
@@ -26,7 +27,8 @@ TEM data. See `docs/phase2/PHASE2_TECHNICAL_REPORT.md` for the complete interpre
 │   ├── phase1_analysis.py       # Phase 1 baseline audit and dataset analysis
 │   ├── phase2/                  # Registration, detector, features, models, validation
 │   ├── phase3a1/                # Development-only physical audit scripts and checks
-│   └── phase3a2/                # Physics features, synthetic validation, exchange tooling
+│   ├── phase3a2/                # Physics features, synthetic validation, exchange tooling
+│   └── phase3a3/                # End-to-end audit, feature freeze, final handover
 ├── notebooks/                   # Project notebook index; official starter stays in submodule
 ├── results/                     # Versioned Phase 1/2 outputs and Phase 3A deliverables
 ├── figures/                     # Versioned audit and publication figures
@@ -182,4 +184,19 @@ Then run:
 On first connection, `official/kit/temview_kit` automatically applies its versioned compatibility patches to this
 ignored checkout. The already-versioned Phase 3A.2 tables record the exact simulator commit and seeds. See
 `results/phase3a2/README.md` and `results/phase3a2/PHASE3A2_FEATURE_DEVELOPMENT_REPORT.md` for the exchange contract,
-accepted/rejected features, and scientific limitations. Stop at this milestone pending team review.
+accepted/rejected features, and scientific limitations. Phase 3A.3 audits and freezes this unchanged interface.
+
+## Verify the frozen Phase 3A physics pipeline
+
+Phase 3A.3 preserves Phase 3A.2 numerical outputs and adds independent end-to-end validation:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.phase3a3.validation
+.\.venv\Scripts\python.exe -m src.phase3a3.freeze_and_verify
+.\.venv\Scripts\python.exe -m src.phase3a3.visualize_phase3a3
+.\.venv\Scripts\python.exe -m src.phase3a3.write_reports
+.\.venv\Scripts\python.exe -m src.phase3a3.verify_phase3a3
+```
+
+The authoritative interface is `results/phase3a3/frozen_feature_schema.json`. Integration instructions are in
+`results/phase3a3/PHYSICS_HANDOVER_TO_ML.md`. No official test extraction or prediction is part of this milestone.
