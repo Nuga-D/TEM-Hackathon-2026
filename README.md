@@ -1,12 +1,14 @@
 # TEM-view Hackathon 2026: Sample, Instrument or Beam?
 
-This private collaboration repository contains the completed Phase 1 audit and Phase 2 physics-guided modeling work
+This private collaboration repository contains the completed Phase 1 audit, Phase 2 physics-guided modeling work,
+and the Phase 3A.1 physical audit
 for TEM-view Hackathon Challenge 5, “Distinguishing Real Features from Artifacts — Sample, Instrument or Beam?”
 
-The current milestone is **Phase 2 complete**. It includes the unchanged official baseline audit, noise-aware
+The protected checkpoint remains **Phase 2 complete**. The independent `phase3a-physics` branch adds a
+development-only physical audit of instrument failures. The repository includes the unchanged official baseline audit, noise-aware
 registration and detector persistence, 20 interpretable physical features, transparent rules, classical machine
-learning validation, ablations, publication figures, and technical reports. It does not contain Phase 3 methods or
-final competition predictions.
+learning validation, ablations, publication figures, and technical reports. Phase 3A.1 proposes but does not implement
+new features; it contains no retraining or final competition predictions.
 
 ## Current result and scientific caution
 
@@ -22,9 +24,10 @@ TEM data. See `docs/phase2/PHASE2_TECHNICAL_REPORT.md` for the complete interpre
 ├── official/                    # Pinned official repository Git submodule
 ├── src/
 │   ├── phase1_analysis.py       # Phase 1 baseline audit and dataset analysis
-│   └── phase2/                  # Registration, detector, features, models, validation
+│   ├── phase2/                  # Registration, detector, features, models, validation
+│   └── phase3a1/                # Development-only physical audit scripts and checks
 ├── notebooks/                   # Project notebook index; official starter stays in submodule
-├── results/                     # Versioned Phase 1 and Phase 2 tables and metrics
+├── results/                     # Versioned Phase 1/2 outputs and Phase 3A.1 audit
 ├── figures/                     # Versioned audit and publication figures
 ├── docs/
 │   ├── PHASE1_TECHNICAL_REPORT.md
@@ -140,3 +143,16 @@ git diff --check
 ```
 
 Phase 3 work should begin only after the team agrees on its scope and validation protocol.
+
+## Reproduce the Phase 3A.1 physical audit
+
+On the `phase3a-physics` branch, use the existing Phase 2 environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.phase3a1.audit_instrument_failures
+.\.venv\Scripts\python.exe -m src.phase3a1.write_audit_report
+.\.venv\Scripts\python.exe -m src.phase3a1.verify_audit
+```
+
+See `results/phase3a1/README.md` and `results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md`. Phase 3A.2 is intentionally
+not started pending team review.
