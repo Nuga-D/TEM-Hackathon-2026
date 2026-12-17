@@ -1,0 +1,152 @@
+{
+  "random_state": 20261217,
+  "repeated_stratified": {
+    "n_splits": 5,
+    "n_repeats": 5
+  },
+  "leave_one_specimen_out_groups": [
+    "au",
+    "bio",
+    "gr",
+    "mof",
+    "si",
+    "sto"
+  ],
+  "inner_cv": "3-fold stratified for repeated CV; up to 4-fold GroupKFold for LOSO",
+  "models": [
+    "shrinkage_lda",
+    "logistic_l2",
+    "linear_svm",
+    "rbf_svm",
+    "random_forest",
+    "extra_trees"
+  ],
+  "ensemble": [
+    "logistic_l2",
+    "extra_trees"
+  ],
+  "feature_configs": {
+    "A_20_no_metadata": {
+      "features": [
+        "stage_alignment_gain",
+        "unlogged_shift_rms_px",
+        "registration_confidence_median",
+        "registered_ncc_end",
+        "noise_corrected_change_end",
+        "structural_change_slope",
+        "structural_change_monotonicity",
+        "change_abruptness",
+        "change_localization",
+        "detector_hot_log",
+        "detector_hot_excess_log",
+        "detector_column_log",
+        "detector_column_excess_log",
+        "fft_power_redistribution",
+        "fft_high_frequency_loss",
+        "fft_anisotropy_change",
+        "fft_orientation_change_deg",
+        "intensity_fractional_slope",
+        "contrast_fractional_slope",
+        "damage_rate_per_1000_eA2"
+      ],
+      "with_specimen": false
+    },
+    "B_20_with_metadata": {
+      "features": [
+        "stage_alignment_gain",
+        "unlogged_shift_rms_px",
+        "registration_confidence_median",
+        "registered_ncc_end",
+        "noise_corrected_change_end",
+        "structural_change_slope",
+        "structural_change_monotonicity",
+        "change_abruptness",
+        "change_localization",
+        "detector_hot_log",
+        "detector_hot_excess_log",
+        "detector_column_log",
+        "detector_column_excess_log",
+        "fft_power_redistribution",
+        "fft_high_frequency_loss",
+        "fft_anisotropy_change",
+        "fft_orientation_change_deg",
+        "intensity_fractional_slope",
+        "contrast_fractional_slope",
+        "damage_rate_per_1000_eA2"
+      ],
+      "with_specimen": true
+    },
+    "C_26_no_metadata": {
+      "features": [
+        "stage_alignment_gain",
+        "unlogged_shift_rms_px",
+        "registration_confidence_median",
+        "registered_ncc_end",
+        "noise_corrected_change_end",
+        "structural_change_slope",
+        "structural_change_monotonicity",
+        "change_abruptness",
+        "change_localization",
+        "detector_hot_log",
+        "detector_hot_excess_log",
+        "detector_column_log",
+        "detector_column_excess_log",
+        "fft_power_redistribution",
+        "fft_high_frequency_loss",
+        "fft_anisotropy_change",
+        "fft_orientation_change_deg",
+        "intensity_fractional_slope",
+        "contrast_fractional_slope",
+        "damage_rate_per_1000_eA2",
+        "ctf_radial_step_score",
+        "fourier_quadrupole_step",
+        "unlogged_drift_velocity_evidence",
+        "step_vs_dose_trajectory_evidence",
+        "detector_coordinate_log_likelihood_ratio",
+        "robust_global_gain_step"
+      ],
+      "with_specimen": false
+    },
+    "D_26_with_metadata": {
+      "features": [
+        "stage_alignment_gain",
+        "unlogged_shift_rms_px",
+        "registration_confidence_median",
+        "registered_ncc_end",
+        "noise_corrected_change_end",
+        "structural_change_slope",
+        "structural_change_monotonicity",
+        "change_abruptness",
+        "change_localization",
+        "detector_hot_log",
+        "detector_hot_excess_log",
+        "detector_column_log",
+        "detector_column_excess_log",
+        "fft_power_redistribution",
+        "fft_high_frequency_loss",
+        "fft_anisotropy_change",
+        "fft_orientation_change_deg",
+        "intensity_fractional_slope",
+        "contrast_fractional_slope",
+        "damage_rate_per_1000_eA2",
+        "ctf_radial_step_score",
+        "fourier_quadrupole_step",
+        "unlogged_drift_velocity_evidence",
+        "step_vs_dose_trajectory_evidence",
+        "detector_coordinate_log_likelihood_ratio",
+        "robust_global_gain_step"
+      ],
+      "with_specimen": true
+    }
+  },
+  "official_score": "mean of all-case and contested(gr,bio) 3-class macro-F1, multiplied by 100",
+  "python": "3.13.3 (tags/v3.13.3:6280bb5, Apr  8 2025, 14:47:33) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "numpy": "2.3.1",
+  "pandas": "2.3.1",
+  "scipy": "1.16.0",
+  "scikit_learn": "1.7.1",
+  "elapsed_seconds": 577.4867763519287,
+  "test_inference_executed": false,
+  "development_cv_is_exploratory": true
+}

@@ -1,0 +1,11 @@
+case,specimen,ctf_radial_step_score,fourier_quadrupole_step,unlogged_drift_velocity_evidence,step_vs_dose_trajectory_evidence,detector_coordinate_log_likelihood_ratio,robust_global_gain_step,phase2_prediction,prediction_ensemble_logistic_extra_trees,prediction_extra_trees,prediction_linear_svm,prediction_logistic_l2,prediction_random_forest,prediction_rbf_svm,prediction_shrinkage_lda
+case-011,gr,0.0638918224133167,0.0182832068850229,0.0415699259180998,0.008439284586249,0.0,9.422996033111686e-05,sample,sample,sample,sample,sample,beam,sample,sample
+case-017,sto,0.2574424908933372,0.0028652774786516,0.0004776061196487,0.298243888641694,1.1557334933210908,0.0042496983236978,sample,sample,sample,sample,sample,sample,sample,sample
+case-020,si,0.2455535235971281,0.1056578507843549,0.0094065682240532,2.0930893842339646,-1.046595277282665,0.0003547937670947,sample,instrument,instrument,sample,sample,instrument,instrument,instrument
+case-021,sto,0.0569502716722016,0.0137046706453744,0.0135251422131057,0.1567617554108709,-2.335050191710913,0.003696798909585,sample,sample,sample,sample,sample,sample,sample,sample
+case-045,au,0.319163113409394,0.1194936936656571,0.0002439676787134,-0.0924816855408362,-4.260694801939537,0.0005006395226338,beam,beam,beam,beam,beam,instrument,beam,beam
+case-048,si,0.1342101514036326,0.1167607377059272,0.0006922005774408,2.4597979540589927,0.6119361408745606,0.0024194839022581,instrument,instrument,instrument,instrument,instrument,instrument,instrument,instrument
+case-055,bio,0.1089837638166482,0.1560611422770774,0.0017064893995467,-0.1196800262491828,-2.8017756385375,7.224514861767441e-06,beam,beam,beam,beam,beam,beam,beam,beam
+case-067,au,0.13044912270519,0.0100944355182085,0.0387379542617399,0.8086285361249539,-3.99794113479608,0.0001565945246239,instrument,instrument,instrument,instrument,instrument,instrument,instrument,instrument
+case-073,gr,0.4890869591441369,0.0699283886356357,0.003093305592309,0.5887222637121464,1.8848983151144971,7.317771311344048e-07,instrument,instrument,beam,beam,instrument,instrument,instrument,instrument
+case-079,bio,0.086218896712972,0.1724074380552218,0.0006590892270707,0.4168650390822535,-3.64519292333088,1.973055085010143e-05,sample,sample,sample,sample,sample,sample,instrument,sample

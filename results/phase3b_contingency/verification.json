@@ -1,0 +1,36 @@
+{
+  "development_integrity": true,
+  "schema_feature_count": true,
+  "exchange_checksum_matches_frozen_schema": true,
+  "frozen_file_checks": {
+    "src/phase2/registration.py": true,
+    "src/phase3a2/physics_features.py": true,
+    "src/phase3a2/extract_development.py": true,
+    "results/phase3a2/development_features_phase3a2.csv": true,
+    "results/phase3a2/phase3a2_feature_dictionary.csv": true,
+    "results/phase3a2/feature_decisions.csv": true,
+    "results/phase3a2/synthetic_validation_cases.csv": true,
+    "results/phase3a2/synthetic_validation_summary.csv": true
+  },
+  "all_frozen_files_match": true,
+  "missing_required_outputs": [],
+  "required_outputs_complete": true,
+  "test_case_ids_in_prediction_tables": {
+    "oof_predictions_fold_level.csv": [],
+    "oof_predictions_aggregated.csv": [],
+    "feature_ablation_oof_fold_level.csv": [],
+    "feature_ablation_oof_aggregated.csv": []
+  },
+  "no_test_case_predictions": true,
+  "repeated_oof_count_is_five": true,
+  "loso_oof_count_is_one": true,
+  "official_macro_f1_perfect_is_100": true,
+  "challenge_score_perfect_is_100": true,
+  "missing_figure_exports": [],
+  "figure_exports_complete": true,
+  "selected_schema_checksum_matches": true,
+  "selected_model_has_no_hidden_score": true,
+  "selected_model_says_inference_not_run": true,
+  "final_inference_script_exists": true,
+  "passed": true
+}

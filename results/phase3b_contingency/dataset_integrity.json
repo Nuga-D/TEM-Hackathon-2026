@@ -1,0 +1,23 @@
+{
+  "rows": 30,
+  "unique_cases": 30,
+  "class_counts": {
+    "beam": 10,
+    "instrument": 10,
+    "sample": 10
+  },
+  "specimen_counts": {
+    "au": 4,
+    "bio": 7,
+    "gr": 7,
+    "mof": 4,
+    "si": 4,
+    "sto": 4
+  },
+  "numeric_feature_count": 26,
+  "finite_numeric_values": true,
+  "feature_exchange_sha256": "030cd634e6fa24ce3e302317f394bac87e49ae5965e6d8d1b5ff0190112d8578",
+  "schema_sha256": "89b432cb91069f645c4fbc4a868cf4dfb2eb357f2e026c592416d39000e83caf",
+  "label_sha256": "98812ce20dc3f9e69573e9cc7dd8296bfb4123bb0e1d95949dc2a07a5530fb7b",
+  "hidden_test_labels_accessed": false
+}

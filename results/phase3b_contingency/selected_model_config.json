@@ -1,0 +1,136 @@
+{
+  "status": "development validation complete; final test inference not run",
+  "selection_basis": "Primary balances repeated-CV challenge score, contested performance, specimen-held-out robustness, interpretability, and no specimen metadata. Backup maximizes repeated-CV score but is less robust under LOSO.",
+  "primary": {
+    "model": "logistic_l2",
+    "feature_config": "E_23_optical_temporal_no_metadata",
+    "features": [
+      "stage_alignment_gain",
+      "unlogged_shift_rms_px",
+      "registration_confidence_median",
+      "registered_ncc_end",
+      "noise_corrected_change_end",
+      "structural_change_slope",
+      "structural_change_monotonicity",
+      "change_abruptness",
+      "change_localization",
+      "detector_hot_log",
+      "detector_hot_excess_log",
+      "detector_column_log",
+      "detector_column_excess_log",
+      "fft_power_redistribution",
+      "fft_high_frequency_loss",
+      "fft_anisotropy_change",
+      "fft_orientation_change_deg",
+      "intensity_fractional_slope",
+      "contrast_fractional_slope",
+      "damage_rate_per_1000_eA2",
+      "ctf_radial_step_score",
+      "fourier_quadrupole_step",
+      "step_vs_dose_trajectory_evidence"
+    ],
+    "with_specimen": false,
+    "final_fit_params_from_modal_repeated_cv_selection": {
+      "model__C": 1.0,
+      "select__k": "all"
+    },
+    "metrics": {
+      "repeated_stratified": {
+        "ablation": "optical_temporal",
+        "added_features": "ctf_radial_step_score;fourier_quadrupole_step;step_vs_dose_trajectory_evidence",
+        "protocol": "repeated_stratified",
+        "accuracy_percent": 66.66666666666666,
+        "macro_f1_percent": 65.32552414905356,
+        "contested_macro_f1_percent": 51.83150183150184,
+        "challenge_style_score": 58.5785129902777,
+        "instrument_recall": 0.4
+      },
+      "leave_one_specimen_out": {
+        "ablation": "optical_temporal",
+        "added_features": "ctf_radial_step_score;fourier_quadrupole_step;step_vs_dose_trajectory_evidence",
+        "protocol": "leave_one_specimen_out",
+        "accuracy_percent": 56.66666666666666,
+        "macro_f1_percent": 54.7360248447205,
+        "contested_macro_f1_percent": 46.82539682539682,
+        "challenge_style_score": 50.780710835058656,
+        "instrument_recall": 0.3
+      }
+    }
+  },
+  "backup": {
+    "model": "rbf_svm",
+    "feature_config": "C_26_no_metadata",
+    "features": [
+      "stage_alignment_gain",
+      "unlogged_shift_rms_px",
+      "registration_confidence_median",
+      "registered_ncc_end",
+      "noise_corrected_change_end",
+      "structural_change_slope",
+      "structural_change_monotonicity",
+      "change_abruptness",
+      "change_localization",
+      "detector_hot_log",
+      "detector_hot_excess_log",
+      "detector_column_log",
+      "detector_column_excess_log",
+      "fft_power_redistribution",
+      "fft_high_frequency_loss",
+      "fft_anisotropy_change",
+      "fft_orientation_change_deg",
+      "intensity_fractional_slope",
+      "contrast_fractional_slope",
+      "damage_rate_per_1000_eA2",
+      "ctf_radial_step_score",
+      "fourier_quadrupole_step",
+      "unlogged_drift_velocity_evidence",
+      "step_vs_dose_trajectory_evidence",
+      "detector_coordinate_log_likelihood_ratio",
+      "robust_global_gain_step"
+    ],
+    "with_specimen": false,
+    "final_fit_params_from_modal_repeated_cv_selection": {
+      "model__C": 2.0,
+      "model__gamma": "scale",
+      "select__k": "all"
+    },
+    "metrics": {
+      "repeated_stratified": {
+        "model": "rbf_svm",
+        "feature_config": "C_26_no_metadata",
+        "protocol": "repeated_stratified",
+        "accuracy_percent": 66.66666666666666,
+        "macro_f1_percent": 64.81481481481482,
+        "contested_macro_f1_percent": 56.34920634920634,
+        "challenge_style_score": 60.58201058201058
+      },
+      "leave_one_specimen_out": {
+        "model": "rbf_svm",
+        "feature_config": "C_26_no_metadata",
+        "protocol": "leave_one_specimen_out",
+        "accuracy_percent": 50.0,
+        "macro_f1_percent": 46.65642601126472,
+        "contested_macro_f1_percent": 25.210084033613445,
+        "challenge_style_score": 35.933255022439084
+      }
+    }
+  },
+  "ensemble": {
+    "recommended": false,
+    "members_evaluated": [
+      "logistic_l2",
+      "extra_trees"
+    ],
+    "reason": "The fixed soft-vote ensemble did not improve the primary model across both protocols."
+  },
+  "new_features_not_in_primary": [
+    "unlogged_drift_velocity_evidence",
+    "detector_coordinate_log_likelihood_ratio",
+    "robust_global_gain_step"
+  ],
+  "schema_sha256": "89b432cb91069f645c4fbc4a868cf4dfb2eb357f2e026c592416d39000e83caf",
+  "development_cases": 30,
+  "hidden_test_score": null,
+  "test_inference_executed": false,
+  "development_cv_is_exploratory": true
+}
