@@ -173,24 +173,30 @@ meaningless and is not a performance estimate. Output: `results/phase3b/final/of
 Outputs: `results/phase3b/figures/*.{png,svg,pdf}`.
 
 ```bash
-.venv/bin/python -m src.phase3b.methodology_diagram   # methodology_diagram{,_compact}.{png,svg,pdf}
+.venv/bin/python -m src.phase3b.methodology_diagram   # methodology_diagram{,_compact,_column}.{png,svg,pdf}
+.venv/bin/python -m src.phase3b.physics_figure        # pair_matrix_physics.{png,svg,pdf}
 ```
 
-The diagram reads its numbers from `selection_summary.csv` and the final manifest.
+The diagram reads its numbers from `selection_summary.csv` and the final manifest. The physics figure reads the
+stored pair-residual matrices and diagnostics from `dev_features_supplementary.csv`. Nothing is refitted.
 
 ## 11. Literature verification and research documents
 
 ```bash
 .venv/bin/python -m pip install -r requirements-docs.txt   # pypandoc_binary (pandoc 3.6.1), pypdf, python-docx
 .venv/bin/python -m src.phase3b.verify_references          # Crossref + DOI check, 2022-01-01..2026-12-18 window
-.venv/bin/python -m src.phase3b.build_documents            # paper + two-page summary, PDF and DOCX, with checks
+.venv/bin/python -m src.phase3b.build_documents            # full paper (PDF + DOCX) and the two-page paper, with checks
+.venv/bin/python -m src.phase3b.build_two_page_paper       # two-page paper only: DOCX source -> LibreOffice PDF
 ```
 
 `verify_references` needs network access. It sends only DOIs and a generic User-Agent. It writes
 `docs/references/verified_references.json` (22/22 verified, all within the window).
 
 `build_documents` needs Chromium (HTML → PDF) and LibreOffice (independent DOCX page count). It fails unless:
-- the two-page summary is exactly 2 pages, both as PDF and as LibreOffice-rendered DOCX;
+- the two-page paper is exactly 2 pages. Its editable source is the two-column Word document
+  `docs/TWO_PAGE_RESEARCH_SUMMARY.docx`, built with python-docx by `build_two_page_paper.py`, which reads every
+  number from the result CSVs and asserts the headline values. The PDF is the LibreOffice export of that DOCX, so
+  the page count of the PDF is the page count of the DOCX;
 - every numbered citation resolves;
 - no reference list contains a pre-2022 year or a DOI outside the verified bibliography.
 

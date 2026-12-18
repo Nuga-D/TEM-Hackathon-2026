@@ -112,9 +112,50 @@ def draw(name: str, width_in: float, height_in: float, title_size: float, size: 
     print("wrote", FIGURES_DIR / f"{name}.png", nums)
 
 
+def draw_column(name: str = "methodology_diagram_column", width_in: float = 3.44, height_in: float = 2.85) -> None:
+    """Single-column (vertical) variant for the two-column, two-page paper."""
+    STYLE.update(title_size=6.5, size=5.8, height_in=height_in)
+    nums = _numbers()
+    assert nums["selected"] == "lda|S", nums
+    s = nums["scores"]
+    fig = plt.figure(figsize=(width_in, height_in))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    box(ax, 0.008, 0.835, 0.984, 0.155, "data", "1  Data (TEM-view, official kit)",
+        ["90 series × 5 frames, 112×112 Poisson counts, 2 s apart + stage log",
+         "Dev: 30 labelled (10 per class) · Test: 60 unlabelled · 6 specimens"])
+    box(ax, 0.008, 0.505, 0.37, 0.29, "frozen", "2a  Frozen 26 features",
+        ["Phase 2 (20) + Phase 3A (6)", "case-level summaries", "relative to frame 1;", "preserved unchanged"])
+    box(ax, 0.405, 0.505, 0.587, 0.29, "supp", "2b  Pairwise diagnostics S (11)",
+        ["Gaussian smoothing (σ = 1.5 px), then", "registration within ±4 px of the stage log",
+         "10 pair residuals / Poisson variance (0 = noise)", "fit: one-onset step vs ∝ |i−j| (dose)",
+         "unlogged drift; detector-fixed residual", "label-free; SHA-256-frozen before any CV"])
+    box(ax, 0.008, 0.165, 0.37, 0.295, "prior", "3  README prior (fixed)",
+        ["mof → beam only;", "au / si / sto → never beam;", "mask + renormalise,", "not learned"])
+    box(ax, 0.405, 0.165, 0.587, 0.295, "valid", "4  Nested selection and validation",
+        ["12 pre-declared candidates: logistic,", "shrinkage LDA, RBF-SVM, Extra Trees",
+         "× {S, P2_20+S, F26+S}; inner 3-fold × 2", "by challenge score. Outer score:",
+         f"10×5 CV {s['repeated_stratified']:.1f} · LOSO {s['loso']:.1f} · L2SO {s['l2so']:.1f}"])
+    box(ax, 0.008, 0.01, 0.984, 0.115, "final", "5  Final fit → submission",
+        ["All 30 dev cases → shrinkage LDA on S + prior → 60 test predictions (case,origin)"])
+    arrow(ax, (0.19, 0.835), (0.19, 0.795))
+    arrow(ax, (0.70, 0.835), (0.70, 0.795))
+    arrow(ax, (0.70, 0.505), (0.70, 0.46))
+    arrow(ax, (0.30, 0.505), (0.47, 0.46))
+    arrow(ax, (0.378, 0.31), (0.405, 0.31))
+    arrow(ax, (0.70, 0.165), (0.70, 0.125))
+    for ext in ("png", "svg", "pdf"):
+        fig.savefig(FIGURES_DIR / f"{name}.{ext}", dpi=300)
+    plt.close(fig)
+    print("wrote", FIGURES_DIR / f"{name}.png", nums)
+
+
 def main() -> None:
     draw("methodology_diagram", 10.6, 2.8, 8.4, 7.0)           # research paper (full text width)
-    draw("methodology_diagram_compact", 8.3, 2.75, 7.2, 6.5)   # two-page summary (larger relative type)
+    draw("methodology_diagram_compact", 8.3, 2.75, 7.2, 6.5)   # wide variant with larger relative type
+    draw_column()                                              # two-column two-page paper (column width)
 
 
 if __name__ == "__main__":

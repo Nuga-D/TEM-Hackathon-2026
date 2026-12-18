@@ -340,7 +340,7 @@ See `docs/REPRODUCIBILITY_GUIDE.md`. Test suite: `python -m pytest tests -q`, 30
 
 Related documents:
 - `docs/FINAL_RESEARCH_PAPER.{md,pdf,docx}`: the full research paper;
-- `docs/TWO_PAGE_RESEARCH_SUMMARY.{pdf,docx}`: the two-page summary;
+- `docs/TWO_PAGE_RESEARCH_SUMMARY.{docx,pdf}`: the two-page, two-column research paper (DOCX source, PDF export);
 - `docs/VALENCY_LITERATURE_REVIEW.md`: the literature review. Its references are restricted to 2022–2026 and
   verified by `python -m src.phase3b.verify_references`.
 
