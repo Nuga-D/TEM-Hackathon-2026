@@ -103,7 +103,7 @@ permission was required. Phase 3A.2 synthetic validation requires a separate TEM
 | `submission/predictions.csv` | Final. Regenerated from `configs/final_model.yaml` on 2026-12-18, byte-identical (SHA-256 `6160ff62…4dcc9f`); validated (header `case,origin`, 60 unique IDs = official test split, valid labels); accepted by the unmodified official scorer (format check, `results/phase3b/final/official_scorer_acceptance.json`) |
 | Literature review (2022–2026 window) | `docs/VALENCY_LITERATURE_REVIEW.md`: 22/22 references verified by Crossref/DOI/official source. **Valency MCP was unavailable**; web search plus Crossref was used and disclosed |
 | Research paper | `docs/FINAL_RESEARCH_PAPER.{md,pdf,docx}` |
-| Two-page summary | `docs/TWO_PAGE_RESEARCH_SUMMARY.{md,pdf,docx}`: exactly 2 pages (PDF, and DOCX rendered by LibreOffice) |
+| Two-page paper | `docs/TWO_PAGE_RESEARCH_SUMMARY.{docx,pdf}`: two-column IEEE-style paper; the DOCX is the editable source and the PDF is its LibreOffice export; exactly 2 pages |
 | Commit / push | Authorised by the Phase 3B owner on 2026-12-18. Committed on branch `phase3b-ml`, pushed, tagged `phase3b-final` |
 | Competition submission | Not performed (not requested). The prediction file is committed for the team's submission |
 

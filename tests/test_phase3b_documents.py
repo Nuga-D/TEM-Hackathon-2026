@@ -29,12 +29,30 @@ def test_bibliography_verified_and_within_2022_2026_window():
         assert r["status"] != "Preprint" or "preprint" in r["key"].lower()
 
 
-@pytest.mark.parametrize("name", ["FINAL_RESEARCH_PAPER.md", "TWO_PAGE_RESEARCH_SUMMARY.md"])
-def test_citations_resolve_and_no_pre_2022_references(name):
+def test_citations_resolve_and_no_pre_2022_references():
     from src.phase3b.build_documents import check_citations
 
     dois = {r["doi"].lower() for r in _verified() if r.get("doi")}
-    assert check_citations(DOCS / name, dois) == []
+    assert check_citations(DOCS / "FINAL_RESEARCH_PAPER.md", dois) == []
+
+
+def test_two_page_paper_docx_structure_and_citations():
+    pytest.importorskip("docx")
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    from src.phase3b.build_two_page_paper import audit
+
+    dois = {r["doi"].lower() for r in _verified() if r.get("doi")}
+    path = DOCS / "TWO_PAGE_RESEARCH_SUMMARY.docx"
+    assert audit(dois, path) == []
+    doc = Document(str(path))
+    cols = [s._sectPr.find(qn("w:cols")) for s in doc.sections]
+    assert cols[-1] is not None and cols[-1].get(qn("w:num")) == "2"      # two-column body
+    assert len(doc.tables) >= 3 and len(doc.inline_shapes) >= 2           # real tables and figures
+    headings = [p.text for p in doc.paragraphs]
+    for needed in ("Introduction", "Methodology", "Results", "Discussion", "Limitations", "Conclusion"):
+        assert any(needed in h and h[:1] in "IVX" for h in headings), needed
 
 
 def test_two_page_summary_is_exactly_two_pages():

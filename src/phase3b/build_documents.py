@@ -1,4 +1,4 @@
-"""Build the research paper and the two-page summary (PDF + DOCX) and run the document checks.
+"""Build the research paper and the two-page paper (PDF + DOCX) and run the document checks.
 
 Usage::
 
@@ -8,12 +8,13 @@ Requires ``requirements-docs.txt`` (pypandoc_binary, pypdf, python-docx) plus Ch
 LibreOffice (independent page count of the DOCX). Outputs in ``docs/``:
 
 * ``FINAL_RESEARCH_PAPER.pdf`` / ``.docx`` from ``FINAL_RESEARCH_PAPER.md``
-* ``TWO_PAGE_RESEARCH_SUMMARY.pdf`` / ``.docx`` from ``TWO_PAGE_RESEARCH_SUMMARY.md``
+* ``TWO_PAGE_RESEARCH_SUMMARY.docx`` (editable two-column Word source) and ``.pdf`` (LibreOffice export of that
+  DOCX), both from ``src/phase3b/build_two_page_paper.py``
 
 Checks (the build fails if any fails):
 
-* the summary PDF and the LibreOffice rendering of the summary DOCX have exactly 2 pages;
-* every numbered citation ``[n]`` in the paper and summary exists in its reference list, and every listed
+* the two-page paper (DOCX rendered by LibreOffice, which is also the committed PDF) has exactly 2 pages;
+* every numbered citation ``[n]`` in the paper and the two-page paper exists in its reference list, and every listed
   reference is cited;
 * no reference list contains a year before 2022, and every DOI listed is in the verified bibliography
   (``docs/references/verified_references.json``, 2022-2026 window).
@@ -59,28 +60,6 @@ figcaption { font-size: 8.6pt; color: #444; margin-top: 2pt; text-align: left; }
 code { font-size: 8.6pt; }
 ol li, ul li { margin: 1.5pt 0; }
 """
-
-SUMMARY_CSS = """
-@page { size: A4; margin: 11mm 12mm 11mm 12mm; }
-body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8.25pt; line-height: 1.3; color: #191919; margin: 0; padding: 0; max-width: none; }
-header#title-block-header { margin-bottom: 3pt; }
-h1.title { font-size: 13pt; line-height: 1.2; margin: 0 0 2pt 0; }
-p.subtitle { font-size: 9pt; margin: 0 0 1pt 0; color: #444; }
-p.author, p.date { font-size: 8pt; margin: 0; color: #444; }
-h1 { font-size: 9.8pt; margin: 6pt 0 2pt 0; color: #1a4f8f; border-bottom: 1px solid #cfdcee; padding-bottom: 1pt; }
-p { margin: 2.2pt 0; text-align: justify; }
-ul, ol { margin: 2pt 0; padding-left: 14pt; }
-li { margin: 0.8pt 0; }
-table { border-collapse: collapse; margin: 3pt auto; font-size: 7.6pt; }
-th, td { border-bottom: 0.5px solid #bbb; padding: 1.4pt 4pt; }
-th { border-bottom: 1px solid #555; text-align: left; }
-figure { margin: 3pt 0; text-align: center; }
-figure img { max-width: 100%; }
-figcaption { font-size: 7.4pt; color: #444; text-align: left; }
-.pagebreak { page-break-after: always; break-after: page; }
-.refs li { font-size: 7.2pt; }
-"""
-
 
 # --------------------------------------------------------------------------- builders
 def _html(md: Path, css: str, out: Path) -> None:
@@ -131,7 +110,7 @@ def _reference_docx(path: Path, body_pt: float, margin_cm: float, heading_pt: tu
 def _docx(md: Path, out: Path, reference: Path) -> None:
     pypandoc.convert_file(str(md), "docx", outputfile=str(out),
                           extra_args=[f"--reference-doc={reference}", f"--resource-path={md.parent}"])
-    _shrink_docx_tables(out, 7.0 if "SUMMARY" in out.name else 8.5)
+    _shrink_docx_tables(out, 8.5)
 
 
 def _shrink_docx_tables(path: Path, pt: float) -> None:
@@ -188,35 +167,37 @@ def check_citations(md: Path, verified_dois: set[str]) -> list[str]:
 
 
 def main() -> None:
+    from src.phase3b import build_two_page_paper as two_page
+
     BUILD.mkdir(exist_ok=True)
     verified = json.loads((DOCS / "references" / "verified_references.json").read_text(encoding="utf-8"))
     assert all(r["verified"] and r["in_2022_2026_window"] for r in verified), "unverified reference present"
     dois = {r["doi"].lower() for r in verified if r.get("doi")}
 
-    problems = []
-    for name in ("FINAL_RESEARCH_PAPER", "TWO_PAGE_RESEARCH_SUMMARY"):
-        problems += check_citations(DOCS / f"{name}.md", dois)
+    problems = check_citations(DOCS / "FINAL_RESEARCH_PAPER.md", dois)
     if problems:
         raise SystemExit("citation check failed:\n  " + "\n  ".join(problems))
 
     paper_ref = BUILD / "reference_paper.docx"
-    summary_ref = BUILD / "reference_summary.docx"
     _reference_docx(paper_ref, 10.0, 1.8, (12.5, 11.0))
-    _reference_docx(summary_ref, 7.6, 1.1, (9.5, 8.5))
+    md = DOCS / "FINAL_RESEARCH_PAPER.md"
+    html = BUILD / "FINAL_RESEARCH_PAPER.html"
+    _html(md, PAPER_CSS, html)
+    _pdf(html, DOCS / "FINAL_RESEARCH_PAPER.pdf")
+    _docx(md, DOCS / "FINAL_RESEARCH_PAPER.docx", paper_ref)
+    results = {"FINAL_RESEARCH_PAPER": {"pdf_pages": _pages(DOCS / "FINAL_RESEARCH_PAPER.pdf"),
+                                        "docx_pages_libreoffice": _docx_pages(DOCS / "FINAL_RESEARCH_PAPER.docx")}}
+    print("FINAL_RESEARCH_PAPER", results["FINAL_RESEARCH_PAPER"])
 
-    results = {}
-    for name, css, ref in (("FINAL_RESEARCH_PAPER", PAPER_CSS, paper_ref),
-                           ("TWO_PAGE_RESEARCH_SUMMARY", SUMMARY_CSS, summary_ref)):
-        md = DOCS / f"{name}.md"
-        html = BUILD / f"{name}.html"
-        _html(md, css, html)
-        _pdf(html, DOCS / f"{name}.pdf")
-        _docx(md, DOCS / f"{name}.docx", ref)
-        results[name] = {"pdf_pages": _pages(DOCS / f"{name}.pdf"), "docx_pages_libreoffice": _docx_pages(DOCS / f"{name}.docx")}
-        print(name, results[name])
-    s = results["TWO_PAGE_RESEARCH_SUMMARY"]
-    if s["pdf_pages"] != 2 or s["docx_pages_libreoffice"] != 2:
-        raise SystemExit(f"two-page summary is not exactly two pages: {s}")
+    two_page.build()
+    pages = two_page.export_pdf()
+    results["TWO_PAGE_RESEARCH_SUMMARY"] = {"docx_rendered_and_exported_pdf_pages": pages}
+    print("TWO_PAGE_RESEARCH_SUMMARY", results["TWO_PAGE_RESEARCH_SUMMARY"])
+    if pages != 2:
+        raise SystemExit(f"two-page paper is not exactly two pages: {pages}")
+    problems = two_page.audit(dois)
+    if problems:
+        raise SystemExit("two-page paper citation audit failed:\n  " + "\n  ".join(problems))
     (BUILD / "document_checks.json").write_text(json.dumps({"pages": results, "citation_problems": problems,
                                                            "verified_references": len(verified)}, indent=2))
     print("document checks passed")

@@ -1,7 +1,7 @@
 ---
 title: "Sample, instrument or beam? Physics-informed pairwise change diagnostics for classifying the origin of change in five-frame TEM series"
 subtitle: "TEM-view Hackathon 2026 — Challenge 1.10"
-author: "David Adenuga (Phases 1–3A) and Umar Farooq (Phase 3B, final model and submission)"
+author: "Umar Farooq, David Adenuga and Asmaa Elsaeed Ali Kashef"
 date: "18 December 2026"
 ---
 
@@ -208,7 +208,7 @@ The official scorer is imported unchanged, and the equivalence is unit-tested.
 
 # 5. Results
 
-![Methodology. Frozen features (2a) are preserved; supplementary diagnostics (2b) encode pairwise temporal structure; the README prior (3) is a fixed mask; the selection procedure (4) is evaluated by outer CV and then fitted once on all development cases (5).](../results/phase3b/figures/methodology_diagram.png){width=100%}
+![Implemented workflow (stages 1–7). Stages 1–2 are shared; the frozen 26-feature arm (3, dashed) is the comparison baseline; the pairwise diagnostics (4) use the ten frame-pair residuals and fit a step and a dose-progressive model to them (the small matrices are schematic); the README prior (5) is a fixed mask; the selection procedure (6) is evaluated by outer cross-validation and then fitted once on all development cases (7).](../results/phase3b/figures/methodology_diagram.png){width=58%}
 
 ## 5.1 The feature representation, not the classifier, limits performance
 
