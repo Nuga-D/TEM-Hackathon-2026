@@ -248,7 +248,7 @@ class Paper:
         normal.paragraph_format.space_after = Pt(0)
         props = self.doc.core_properties
         props.title = TITLE
-        props.author = "David Adenuga; Umar Farooq"
+        props.author = "Umar Farooq; David Adenuga; Asmaa Elsaeed Ali Kashef"
         props.subject = "TEM-view Hackathon 2026, Challenge 1.10"
         props.keywords = ", ".join(KEYWORDS)
         self.first_after_heading = True
@@ -388,7 +388,7 @@ def ieee_reference(r: dict) -> str:
 # ----------------------------------------------------------------------------------------------- content
 TITLE = ("Sample, Instrument or Beam? Physics-Informed Pairwise Change Diagnostics for Classifying the Origin of "
          "Change in Five-Frame TEM Series")
-AUTHORS = "David Adenuga and Umar Farooq"
+AUTHORS = "Umar Farooq, David Adenuga and Asmaa Elsaeed Ali Kashef"
 AFFILIATION = ["Team TEM-Hackathon-2026 · Machine Learning for Microscopy Hackathon 3, TEM-view Challenge 1.10 · "
                "18 December 2026",
                "Code, data provenance and predictions: github.com/Nuga-D/TEM-Hackathon-2026 (tag phase3b-final)"]
@@ -479,10 +479,11 @@ def build() -> Path:
         "sub-pixel shifts, residuals of high-count crystals were 10^{2}–10^{4} times the Poisson level even for "
         "sample cases; and every summary compared frames with frame 1 only, collapsing the temporal pattern. We "
         "therefore added a label-free diagnostic set (S), a fixed physical prior and nested model selection.")
-    paper.figure(FIGURES_DIR / "methodology_diagram_column.png", width_in=3.22, caption=
-                 "Methodology. Frozen features (2a) are kept as a comparison arm; pairwise diagnostics (2b) carry "
-                 "the temporal physics; the README rule (3) is a fixed probability mask; the selection procedure "
-                 "(4) is evaluated out-of-fold, then fitted once on all development cases (5).")
+    paper.figure(FIGURES_DIR / "methodology_diagram.png", width_in=COL_WIDTH_IN, caption=
+                 "Implemented workflow. Stages 1–2 are shared. The frozen 26-feature arm (3, dashed) is the comparison "
+                 "baseline; the pairwise diagnostics (4) use the ten frame-pair residuals and fit a step and a "
+                 "dose-progressive model to them (matrices are schematic); the README rule (5) is a fixed mask; the "
+                 "selection procedure (6) is evaluated out-of-fold, then fitted once on all development cases (7).")
 
     paper.heading("Physics-Guided Analysis and Feature Engineering")
     paper.para(
@@ -515,7 +516,7 @@ def build() -> Path:
         "candidates (logistic, shrinkage LDA, RBF SVM and Extra Trees on S, P2_20+S and F26+S, all with the "
         "prior) by inner 3-fold × 2 CV of the challenge score.")
 
-    paper.figure(FIGURES_DIR / "pair_matrix_physics.png", width_in=3.05, caption=
+    paper.figure(FIGURES_DIR / "pair_matrix_physics.png", width_in=COL_WIDTH_IN, caption=
                  "Pairwise diagnostics on development data. (a) Excess pair residual log_{10}(1 + R_{ij}) for "
                  "representative sample, instrument and beam cases. (b) All 30 development cases in the plane of two "
                  "S diagnostics: beam separates on the dose-progressive side, whereas sample and instrument overlap.")

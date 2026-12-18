@@ -173,11 +173,11 @@ meaningless and is not a performance estimate. Output: `results/phase3b/final/of
 Outputs: `results/phase3b/figures/*.{png,svg,pdf}`.
 
 ```bash
-.venv/bin/python -m src.phase3b.methodology_diagram   # methodology_diagram{,_compact,_column}.{png,svg,pdf}
+.venv/bin/python -m src.phase3b.methodology_diagram   # methodology_diagram.{svg,pdf,png} (vector + 600 dpi)
 .venv/bin/python -m src.phase3b.physics_figure        # pair_matrix_physics.{png,svg,pdf}
 ```
 
-The diagram reads its numbers from `selection_summary.csv` and the final manifest. The physics figure reads the
+The diagram checks the stated final model against the manifest and the coefficient table. The physics figure reads the
 stored pair-residual matrices and diagnostics from `dev_features_supplementary.csv`. Nothing is refitted.
 
 ## 11. Literature verification and research documents

@@ -1,463 +1,700 @@
-# Sample, Instrument or Beam? Physics-Guided Attribution of Change in TEM Image Series
+# Sample, Instrument or Beam?
 
-**TEM-view Hackathon 2026 · Challenge 1.10 (TEM-view Challenge 5)** · Team repository `Nuga-D/TEM-Hackathon-2026`<br>
-David Adenuga (Phases 1–3A: audit, physics features, freeze) and Umar Farooq (Phase 3B: machine learning,
-validation, final predictions)
+### Physics-guided attribution of change in short transmission-electron-microscopy image series
 
-| Deliverable | Location |
-|---|---|
-| **Final predictions** (60 test cases) | [`submission/predictions.csv`](submission/predictions.csv) |
-| Two-page research paper (two-column; editable Word source + PDF) | [`docs/TWO_PAGE_RESEARCH_SUMMARY.docx`](docs/TWO_PAGE_RESEARCH_SUMMARY.docx) · [`.pdf`](docs/TWO_PAGE_RESEARCH_SUMMARY.pdf) |
-| Full research paper | [`docs/FINAL_RESEARCH_PAPER.pdf`](docs/FINAL_RESEARCH_PAPER.pdf) · [`.docx`](docs/FINAL_RESEARCH_PAPER.docx) · [`.md`](docs/FINAL_RESEARCH_PAPER.md) |
-| Literature review (2022–2026, 22/22 references verified) | [`docs/VALENCY_LITERATURE_REVIEW.md`](docs/VALENCY_LITERATURE_REVIEW.md) · [`docs/references/`](docs/references/) |
-| Final technical report | [`docs/FINAL_TECHNICAL_REPORT.md`](docs/FINAL_TECHNICAL_REPORT.md) |
-| Reproducibility guide | [`docs/REPRODUCIBILITY_GUIDE.md`](docs/REPRODUCIBILITY_GUIDE.md) |
-| Project and integrity audit | [`docs/FINAL_PROJECT_AUDIT.md`](docs/FINAL_PROJECT_AUDIT.md) |
-| Earlier-phase reports | [Phase 1](docs/PHASE1_TECHNICAL_REPORT.md) · [Phase 2](docs/phase2/PHASE2_TECHNICAL_REPORT.md) · [Phase 3A.1](results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md) · [Phase 3A.2](results/phase3a2/PHASE3A2_FEATURE_DEVELOPMENT_REPORT.md) · [Phase 3A.3](results/phase3a3/PHASE3A3_FINAL_PHYSICS_REPORT.md) · [ML handover](results/phase3a3/PHYSICS_HANDOVER_TO_ML.md) |
+**Umar Farooq · David Adenuga · Asmaa Elsaeed Ali Kashef**
 
-> **Headline.** The submitted model is shrinkage LDA on six pairwise residual diagnostics, combined with the
-> class-admissibility prior stated in the challenge README. It was chosen by a pre-declared, nested-validated
-> selection procedure. Evaluated as a whole on the 30 labelled development cases, the procedure reaches
-> **70.0 % accuracy / macro-F1 69.3 / challenge score 72.3** under repeated 10×5 CV and **80.0 % / 79.4 / 81.0**
-> under leave-one-specimen-out. Beam damage is never missed (recall 1.0 in every protocol). Almost all errors are
-> **sample ↔ instrument** confusions; the only other error is one sample case predicted as beam. These are
-> cross-validated development estimates on 30 simulated cases, **not hidden-test scores**. The 95 % accuracy
-> aspiration was **not** reached.
+[![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB)](requirements-phase3b.txt)
+[![scikit-learn 1.7.1](https://img.shields.io/badge/scikit--learn-1.7.1-F7931E)](requirements-phase3b.txt)
+[![Tests](https://img.shields.io/badge/tests-30%20passing-2ea44f)](tests/)
+[![Validation](https://img.shields.io/badge/validation-nested%20CV%20%C2%B7%20specimen--held--out-6f42c1)](#5-experimental-design-and-validation)
+
+When a sequence of electron-microscope images changes over a few seconds, the change may be real (the specimen
+moved), an artefact of the microscope (focus or detector), or damage caused by the electron beam itself. This
+project addresses **TEM-view Hackathon 2026, Challenge 1.10**: deciding which of the three caused the change in
+each of 90 five-frame simulated TEM series, with only 30 labelled examples. Instead of treating the problem as
+generic image classification, we measure *how* each series changes over time and compare that against shot
+noise. We then ask whether these physically interpretable measurements separate the three origins, including for
+specimens never seen in training.
+
+**Result in brief.** The final model's selection procedure was validated by nested cross-validation on the 30
+development cases. It reaches a challenge score of **72.3** under repeated cross-validation (70.0 % accuracy)
+and **81.0** when a whole specimen is held out (80.0 % accuracy), against 52.6 and 43.8 for the same procedure
+on the earlier physics features. Beam damage is never missed; most errors confuse *sample* with *instrument*.
+These are development-set estimates with wide uncertainty, **not hidden-test scores**. The original 95 %
+accuracy target was **not** achieved.
+
+<p align="center">
+  <img src="figures/representative_labeled_sequences.png" alt="Five-frame TEM series for a sample, an instrument and a beam case" width="78%">
+</p>
+<p align="center"><em>Figure 1. Three labelled development series, five frames 2 s apart. Top: sample (apoferritin, case-031),
+nothing changes but noise and stage motion. Middle: instrument (silicon, case-020), an abrupt optical change
+between frames 2 and 3. Bottom: beam (UiO-66, case-034), the framework lattice is progressively destroyed by
+accumulated dose.</em></p>
+
+<p align="center">
+  <a href="docs/FINAL_RESEARCH_PAPER.pdf"><b>Research paper</b></a> ·
+  <a href="docs/TWO_PAGE_RESEARCH_SUMMARY.pdf"><b>Two-page paper</b></a> ·
+  <a href="docs/FINAL_TECHNICAL_REPORT.md"><b>Technical report</b></a> ·
+  <a href="docs/REPRODUCIBILITY_GUIDE.md"><b>Reproducibility guide</b></a> ·
+  <a href="docs/VALENCY_LITERATURE_REVIEW.md"><b>Literature review</b></a>
+</p>
 
 ---
 
 ## Contents
 
-1. [Problem statement and objectives](#1-problem-statement-and-objectives)
-2. [Research motivation](#2-research-motivation)
-3. [Dataset and provenance](#3-dataset-and-provenance)
-4. [Methodology, Phase 1 → Phase 3B](#4-methodology-phase-1--phase-3b)
-5. [Final results](#5-final-results)
-6. [Final predictions](#6-final-predictions)
-7. [Findings](#7-findings)
-8. [Limitations](#8-limitations)
-9. [Repository structure](#9-repository-structure)
-10. [Installation and reproducibility](#10-installation-and-reproducibility)
-11. [Documents and references](#11-documents-and-references)
+1. [Introduction and problem statement](#1-introduction-and-problem-statement)
+2. [Research motivation and objectives](#2-research-motivation-and-objectives)
+3. [Dataset and challenge design](#3-dataset-and-challenge-design)
+4. [Research methodology](#4-research-methodology)
+5. [Experimental design and validation](#5-experimental-design-and-validation)
+6. [Results](#6-results)
+7. [Scientific findings and discussion](#7-scientific-findings-and-discussion)
+8. [Limitations and future work](#8-limitations-and-future-work)
+9. [Final predictions](#9-final-predictions)
+10. [Repository structure](#10-repository-structure)
+11. [Reproducibility and installation](#11-reproducibility-and-installation)
+12. [Research documentation and references](#12-research-documentation-and-references)
 
 ---
 
-## 1. Problem statement and objectives
+## 1. Introduction and problem statement
 
-Each case is a short TEM image series: five 112 × 112 Poisson-count frames recorded 2 s apart, plus the logged
-stage position (readout error ≈ 0.02 nm). Something in each series changes. The task is to attribute that change
-to one of three physical origins:
+**Transmission electron microscopy (TEM)** forms images by sending a high-energy electron beam through a thin
+specimen and recording the transmitted electrons on a pixelated detector. Modern instruments record *series* of
+images to follow dynamic processes, correct drift, or build up signal at low dose. In every series, the image
+changes from frame to frame. Interpreting a series correctly therefore starts with a basic question: **what
+caused the change?**
 
-| Class | Physical origin | Expected signature after stage-aware registration |
+Three physically different sources produce change:
+
+| Origin | What physically happens | What it should look like over time |
 |---|---|---|
-| `sample` | Only the stage moves | Frames differ only by shot noise |
-| `instrument` | Abrupt optical change (defocus or astigmatism step), drift absent from the stage log, or a detector defect | A *step* in time, or residual motion, or structure fixed in detector coordinates |
-| `beam` | Electron-dose damage (radiolysis, knock-on) | Change that *accumulates* with dose, i.e. with frame separation |
+| **Sample** | The specimen is unchanged. Only the stage moves (as recorded in the stage log), and every frame carries independent shot (Poisson) noise | After undoing the logged stage motion, frames differ only by noise |
+| **Instrument** | The microscope changes state: a sudden focus or astigmatism step, drift not recorded in the stage log, or a detector defect (hot pixels or columns) | A *step* at one moment, motion inconsistent with the stage log, or structure fixed in *detector* coordinates while the specimen moves |
+| **Beam** | The electrons damage the specimen (radiolysis, knock-on displacement), so its structure degrades with accumulated dose | Change that *grows progressively* with time, and hence with dose |
 
-The official score is `100 × ½ (macro-F1 over all cases + macro-F1 over the contested specimens)`, where the
-contested specimens are graphene (`gr`) and apoferritin (`bio`), in which all three classes occur.
+**Why this matters.** Mistaking beam damage for genuine specimen dynamics corrupts scientific conclusions.
+Mistaking an instrument artefact for damage, or the reverse, triggers the wrong correction. Autonomous
+microscopes need to make this call during acquisition, without a human in the loop.
 
-**Objectives.**
+**Why it is hard.**
 
-1. Reproduce and audit the official baseline.
-2. Build interpretable, physics-guided measurements of image change.
-3. Train classifiers only on the development labels, with protocols that test generalisation to unseen
-   specimens.
-4. Report uncertainty honestly.
-5. Produce a validated submission without any access to test labels.
+- **Visual overlap.** A defocus step, a few pixels of unlogged drift and early beam damage all lower the
+  similarity between frames. A single frame-to-frame difference cannot tell them apart.
+- **Noise.** Each frame is a low-count Poisson image (112 × 112 pixels), so real changes can be close to the
+  noise level.
+- **Specimen effects.** Periodic crystals such as SrTiO₃ alias small shifts. Textured or amorphous specimens
+  limit how precisely frames can be registered. Each material responds differently to dose.
+- **Very little data.** Only five frames per series and only 30 labelled series, so any learned model can easily
+  memorise specimen identity instead of learning the physics of change.
 
-## 2. Research motivation
+## 2. Research motivation and objectives
 
-Automated and autonomous microscopes must decide, during acquisition, whether a change is real specimen dynamics,
-an instrument artefact to correct, or beam damage to stop. Learned classifiers trained on a few simulated series
-can latch onto specimen identity or texture rather than on the physics of change. This project asks a narrower
-question: **can a small set of physically meaningful, label-free measurements of *how* an image series changes
-over time separate the three origins, and how far does that generalise to specimens never seen in training?**
-The literature that motivates the design (2022–2026 only) is reviewed in
-[`docs/VALENCY_LITERATURE_REVIEW.md`](docs/VALENCY_LITERATURE_REVIEW.md).
+The scientific question is not "which classifier scores best". It is:
 
-## 3. Dataset and provenance
+> **Can physically meaningful, label-free measurements of the temporal and structural pattern of change in a
+> five-frame series distinguish sample, instrument and beam origins, and do they generalise to specimens absent
+> from training?**
 
-- **Source.** Official challenge data from the TEM-view hackathon repository. It is included as the Git
-  submodule [`official/`](official), pinned at commit `8cc3755640e0c2b881a4c56113390a2a989ed2cc` and kept
-  unmodified. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for its licence.
-- **Size.** 90 cases: 30 labelled development cases (10 per class) and 60 unlabelled test cases.
-- **Specimens.** Six: gold (`au`), silicon (`si`), SrTiO₃ (`sto`), UiO-66 metal–organic framework (`mof`),
-  graphene (`gr`) and apoferritin in ice (`bio`). The challenge README states that `mof` is always `beam` and
-  that `au`, `si` and `sto` are never `beam`. These statements are used only as a fixed admissibility prior.
+Recent work (2022–2026) on machine learning for electron microscopy points the same way: small labelled sets,
+beam-sensitive materials and leakage-prone evaluation favour interpretable, physics-informed representations
+and grouped validation over large models. See the [literature review](docs/VALENCY_LITERATURE_REVIEW.md) for the
+sources.
 
-| Specimen | Dev sample / instrument / beam | Test cases |
-|---|---|---:|
+**Objectives**
+
+1. **Audit** the official baseline and the dataset, to find where and why errors occur.
+2. **Measure** the physics: registration against the stage log, noise-normalised structural change, detector
+   persistence, optical (Fourier) signatures, and the time course of change.
+3. **Learn** only from the 30 development labels, with every preprocessing and model-selection step inside the
+   training folds.
+4. **Validate** in ways that expose generalisation to unseen specimens, and quantify the uncertainty.
+5. **Predict** the 60 unlabelled test cases with a fully pre-declared procedure, without any access to test
+   labels.
+
+## 3. Dataset and challenge design
+
+The official data are provided by the challenge organisers. They are included unmodified as the Git submodule
+[`official/`](official), pinned at commit `8cc3755640e0c2b881a4c56113390a2a989ed2cc` (licence in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)). The series were generated with the TEM-view simulator.
+
+| Property | Value |
+|---|---|
+| Series | 90 cases: **30 labelled development** cases and **60 unlabelled test** cases |
+| Development classes | Balanced: 10 sample, 10 instrument, 10 beam |
+| Frames per series | 5 frames, 112 × 112 pixels, Poisson counts, acquired **2 s apart** |
+| Auxiliary data | Logged stage position per frame (readout error ≈ 0.02 nm); metadata: specimen, kV, pixel size, dose rate, counts per pixel |
+| Specimens | Gold (`au`), silicon (`si`), SrTiO₃ (`sto`), UiO-66 metal–organic framework (`mof`), graphene (`gr`), apoferritin in vitreous ice (`bio`) |
+| Official score | `100 × ½ (macro-F1 over all cases + macro-F1 over the contested specimens gr and bio)` |
+
+| Specimen | Development: sample / instrument / beam | Test cases |
+|---|:---:|---:|
 | au | 2 / 2 / 0 | 8 |
-| bio (contested) | 2 / 2 / 3 | 14 |
-| gr (contested) | 2 / 2 / 3 | 15 |
-| mof | 0 / 0 / 4 | 7 |
 | si | 2 / 2 / 0 | 8 |
 | sto | 2 / 2 / 0 | 8 |
+| mof | 0 / 0 / 4 | 7 |
+| gr (contested) | 2 / 2 / 3 | 15 |
+| bio (contested) | 2 / 2 / 3 | 14 |
 
-**Integrity rules followed throughout:**
+**Why specimen identity alone cannot determine the class.** The challenge README states that `mof` is always
+beam and that `au`, `si` and `sto` are never beam. That removes some options but decides very little:
 
-- dev labels were never modified;
-- test labels were never accessed or inferred;
-- the test data played no role in any supervised choice;
-- every preprocessing and selection step runs inside the training folds;
-- the official data is unchanged.
+- every non-`mof` specimen still contains at least two classes;
+- graphene and apoferritin contain all three;
+- even a rule fitted to the development labels that predicts each specimen's majority class gets only **16 of
+  30** cases right (53.3 %).
 
-![Representative labelled TEM sequences for the three classes](figures/representative_labeled_sequences.png)
+The deciding evidence therefore has to come from the images. In this project the README statements are used
+only as a fixed admissibility prior, never as a learned feature.
 
-*Figure 1. Representative development series, five frames each, with per-series contrast scaling:*
-- *sample (case-031, apoferritin): only noise and stage motion;*
-- *instrument (case-020, Si): an abrupt optical change between frames 2 and 3, visible as the change in the
-  lattice fringes;*
-- *beam (case-034, UiO-66): progressive loss of the framework lattice with accumulated dose.*
+**Integrity constraints, enforced throughout:**
 
-## 4. Methodology, Phase 1 → Phase 3B
+- development labels never modified;
+- test labels never accessed or inferred;
+- test data never used for any supervised choice;
+- official data and submodule unchanged;
+- all preprocessing, feature selection, tuning and model selection fitted inside training folds only.
 
-![Methodology pipeline from data to submission](results/phase3b/figures/methodology_diagram.png)
+## 4. Research methodology
 
-*Figure 2. End-to-end pipeline. The frozen 26-feature Phase 2/3A schema and the 11 Phase 3B pairwise
-diagnostics (S) are extracted without labels. The README admissibility prior is applied as a fixed probability
-mask. A nested selection procedure picks one of 12 candidate models inside every training fold. The outer
-challenge scores shown are read from `results/phase3b/experiments/selection_summary.csv`.*
+The work proceeded in four phases. Each phase was built on an audited and reproduced version of the previous
+one.
 
-### Phase 1: baseline audit ([report](docs/PHASE1_TECHNICAL_REPORT.md))
+<p align="center">
+  <img src="results/phase3b/figures/methodology_diagram.png" alt="Seven-stage workflow from TEM series to test predictions" width="56%">
+</p>
+<p align="center"><em>Figure 2. Implemented workflow. Stages 1–2 are shared. The frozen 26-feature arm (3, dashed) is the comparison
+baseline. The pairwise diagnostics (4) use the ten frame-pair residuals and fit an abrupt-step and a
+dose-progressive model to them; the small matrices are schematic (measured ones are in Figure 5). The README
+prior (5) is a fixed mask, not a learned feature. The selection procedure (6) is evaluated by nested
+cross-validation, then fitted once on all 30 development cases to predict the 60 test cases (7). Vector versions:
+<a href="results/phase3b/figures/methodology_diagram.svg">SVG</a>, <a href="results/phase3b/figures/methodology_diagram.pdf">PDF</a>.</em></p>
 
-- Re-ran the unchanged official baseline.
-- Audited the dataset, stage logs and class balance.
-- Found that the baseline almost never predicts `sample` (sample recall 1/10 on dev).
+### 4.1 Phase 1: dataset exploration and baseline audit
 
-### Phase 2: registration and physics-guided features ([report](docs/phase2/PHASE2_TECHNICAL_REPORT.md), [feature dictionary](docs/phase2/FEATURE_DICTIONARY.md))
+We re-ran the unmodified public baseline, which classifies cases with fixed rules derived from frame
+registration, and inventoried all 90 series.
 
-- **Registration.** Noise-aware, stage-constrained subpixel registration, which estimates how far the image
-  motion departs from the stage log. Detector-persistence maps in detector coordinates.
-- **Twenty case-level features:** registration and unlogged drift, noise-corrected structural change and its
-  monotonicity, abruptness and localisation, detector hot-pixel and column evidence, Fourier power
-  redistribution and anisotropy, intensity and contrast trends, and dose-normalised damage rate.
-- **Results.** Transparent rules and classical ML with fold-internal preprocessing. The best repeated-CV model
-  raised sample recall to 8/10 (challenge-style score 53.7), but instrument recall fell and leave-one-specimen-out
-  performance stayed weak.
+- **Baseline on dev:** 56.7 % accuracy and challenge-style score 51.2.
+- **Main failure:** it identified only **1 of 10 sample cases**, labelling apparent correlation loss as change.
+- **Risk:** acquisition metadata (dose, counts) is strongly tied to specimen, so an unconstrained learner could
+  exploit material identity instead of temporal evidence.
 
-![Phase 2 registration validation](figures/phase2/registration/registration_validation.png)
+[Phase 1 report](docs/PHASE1_TECHNICAL_REPORT.md)
 
-*Figure 3. Phase 2 registration validation:*
-- *left: on controlled subpixel displacements, the refined registration error stays well below the error of
-  the stage prior;*
-- *centre: shift error on textured and lattice specimens (largest for graphene);*
-- *right: on development frames, the correction beyond the stage log and the gain in overlap correlation.*
+### 4.2 Phase 2: noise-aware registration and physics-guided features
 
-### Phase 3A: physical audit, feature validation and freeze ([3A.1](results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md) · [3A.2](results/phase3a2/PHASE3A2_FEATURE_DEVELOPMENT_REPORT.md) · [3A.3](results/phase3a3/PHASE3A3_FINAL_PHYSICS_REPORT.md))
+**Registration.** Noise-aware, stage-constrained subpixel registration measures how far the observed image
+motion departs from the logged stage motion (unlogged drift). Detector-persistence maps test whether a defect
+stays fixed in detector coordinates while the specimen moves.
 
-- **3A.1** audited why instrument failures were missed.
-- **3A.2** added six label-free optical and temporal measurements, validated on synthetic TEM-view series:
+**Features.** Twenty interpretable case-level features summarise:
+- registration quality and unlogged drift;
+- noise-corrected structural change and its monotonicity, abruptness and localisation;
+- detector hot-pixel and column evidence;
+- Fourier power redistribution and anisotropy;
+- intensity and contrast trends;
+- a dose-normalised damage rate.
+
+**Models.** Classical ML with fold-internal preprocessing. The best model raised sample recall to 8/10 (LDA
+with specimen, 63.3 %, score 53.7), but instrument recall dropped to 3/10. That figure was also the best of 14
+cells chosen after seeing results, so it is optimistic.
+
+<p align="center">
+  <img src="figures/phase2/registration/registration_validation.png" alt="Registration validation" width="92%">
+</p>
+<p align="center"><em>Figure 3. Registration validation. Left: on controlled subpixel shifts, refined registration error stays well
+below the stage-prior error. Centre: shift error by specimen texture (largest for graphene). Right: on development
+frames, correction beyond the stage log versus the gain in overlap correlation.</em></p>
+
+<p align="center">
+  <img src="figures/phase2/publication/feature_distributions_by_class.png" alt="Phase 2 feature distributions by class" width="70%">
+</p>
+<p align="center"><em>Figure 4. Four representative Phase 2 features on the 30 development cases. Individual summaries shift between
+classes but overlap strongly, consistent with the saturation of these case-level features.</em></p>
+
+[Phase 2 report](docs/phase2/PHASE2_TECHNICAL_REPORT.md) · [feature dictionary](docs/phase2/FEATURE_DICTIONARY.md)
+
+### 4.3 Phase 3A: physical audit, validated optical and temporal features, freeze
+
+- **Phase 3A.1** audited why instrument failures were missed.
+- **Phase 3A.2** added six label-free measurements, each validated on synthetic TEM-view series with known
+  ground truth:
   - CTF radial step;
-  - Fourier quadrupole step;
+  - Fourier quadrupole (astigmatism) step;
   - unlogged drift-velocity evidence;
-  - step-versus-dose trajectory;
+  - step-versus-dose trajectory evidence;
   - detector-coordinate likelihood ratio;
   - robust global gain step.
-- **3A.3** froze the resulting **26-feature schema** ([`frozen_feature_schema.json`](results/phase3a3/frozen_feature_schema.json))
-  and handed it to the ML phase.
+- **Phase 3A.3** audited the pipeline end to end and **froze the 26-feature schema** (20 + 6) handed to the
+  machine-learning phase.
 
-### Phase 3B: machine learning, diagnostics and validation ([technical report](docs/FINAL_TECHNICAL_REPORT.md))
+Reports: [3A.1](results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md) ·
+[3A.2](results/phase3a2/PHASE3A2_FEATURE_DEVELOPMENT_REPORT.md) ·
+[3A.3](results/phase3a3/PHASE3A3_FINAL_PHYSICS_REPORT.md) ·
+[handover to ML](results/phase3a3/PHYSICS_HANDOVER_TO_ML.md)
 
-**B1: audit.** Reproduced the 26 frozen features exactly. Inspecting the registered frames showed that the
-frozen case-level summaries lose two pieces of information:
+### 4.4 Phase 3B: diagnosing the representation bottleneck
 
-1. *Interpolation-limited residuals.* After cubic subpixel shifts, residuals on crystalline specimens are 10²–10⁴
-   × the Poisson level, even for `sample` cases.
-2. *Collapsed temporal structure.* Change is summarised only relative to frame 1.
+**Reproduction.** Phase 3B began by reproducing everything before it:
+- baseline predictions identical for all 90 cases;
+- Phase 2 model metrics exactly;
+- Phase 3A features to within 9 × 10⁻¹⁰.
 
-**B2: pairwise diagnostics S (11 features, label-free, frozen by SHA-256 before any cross-validation).**
-[`src/phase3b/supplementary.py`](src/phase3b/supplementary.py) works as follows:
+**Diagnosis.** Inspecting the registered frames and the misclassified cases showed that the frozen summaries
+discard two kinds of information:
 
-- smooths each frame (Gaussian σ = 1.5 px) *before* shifting;
-- registers within ±4 px of the stage prediction;
-- refines all 10 frame pairs;
-- normalises each pair residual by its propagated Poisson variance (R_ij; 0 means pure noise).
+1. **Interpolation-limited residuals.** After cubic subpixel shifting, the residuals of crystalline specimens
+   were 10²–10⁴ times the Poisson level, even for *sample* cases. The physical signal was buried in
+   interpolation error.
+2. **Collapsed temporal structure.** Change was summarised only relative to frame 1. The decisive physics is in
+   the pattern across all frame pairs.
 
-These steps turn the pattern of change across all 10 pairs into physics:
+**Pairwise diagnostics (S, 11 features).** A new, label-free extractor
+([`supplementary.py`](src/phase3b/supplementary.py)) addresses both problems:
 
-| Process | Pattern in the 10 pairs | Features |
+- it smooths each frame (Gaussian σ = 1.5 px) *before* shifting;
+- it registers each frame within ±4 px of the stage-predicted position;
+- it computes all **10 frame-pair residuals**, each normalised by its propagated Poisson variance (R<sub>ij</sub>
+  ≈ 0 for pure noise);
+- it fits two competing temporal models to the 10-pair matrix:
+  - a **step** model: one onset, after which only pairs that straddle the onset differ;
+  - a **progressive** model: change ∝ |i − j|, i.e. accumulating dose.
+
+The extractor also measures unlogged drift (in units of the stage readout error) and residual structure fixed in
+detector coordinates. It was frozen by SHA-256 after one design iteration and before any cross-validation, and
+was applied to the test cases only afterwards.
+
+<p align="center">
+  <img src="results/phase3b/figures/pair_matrix_physics.png" alt="Pair-residual matrices and diagnostic scatter" width="62%">
+</p>
+<p align="center"><em>Figure 5. (a) Noise-normalised pair-residual matrices log₁₀(1 + R<sub>ij</sub>) for the three cases of Figure 1: near
+zero (sample), a block after the step onset (instrument), growth away from the diagonal (beam). (b) All 30
+development cases on two diagnostics. Beam separates on the dose-progressive side; sample and instrument
+overlap.</em></p>
+
+### 4.5 Machine-learning development and nested model selection
+
+**Model space.** The sweep spans **216 configurations**:
+- **12 model families:** L1/L2/elastic-net logistic regression, shrinkage LDA, regularised QDA, Gaussian naive
+  Bayes, k-NN, linear and RBF SVM, random forest, extra trees, gradient boosting;
+- **6 feature sets:** Phase 2 (20), Phase 2 + three Phase 3A features (23), frozen 26, S, Phase 2 + S, and
+  frozen 26 + S;
+- **3 specimen treatments:** none, learned one-hot as a control, and the fixed README prior.
+
+**Inside every training fold:** median imputation, scaling, a variance filter, univariate feature selection
+(k ∈ {6, 10, all}), and hyperparameter search by inner 3-fold CV.
+
+**Selection.** A best-of-sweep model is optimistically biased, so the submitted model is chosen by a
+**pre-declared selection procedure**: `SelectBestCandidate` chooses among 12 candidates (logistic, LDA, RBF SVM
+and extra trees, each on S, Phase 2 + S and frozen 26 + S, all with the prior) by inner CV. This whole
+procedure, selection included, is what the headline numbers evaluate (nested CV).
+
+### 4.6 Final model and prediction generation
+
+Fitted once on all 30 development cases, the procedure selected **shrinkage LDA on six of the S diagnostics,
+with the README prior** (`lda|S`, [`configs/final_model.yaml`](configs/final_model.yaml)). It then predicted the
+60 test cases through a loader that never reads any label source.
+
+## 5. Experimental design and validation
+
+| Protocol | Design | What it tests |
 |---|---|---|
-| Optical step | Block pattern: pairs that straddle the onset differ | `step_model_gain`, `adjacent_step_ratio_log`, `step_minus_progressive` |
-| Dose damage | Change grows with \|i − j\| | `progressive_model_gain`, `end_to_adjacent_ratio_log` |
-| Sample | Neither pattern | Low `max_pair_excess_log` |
-| Other evidence | — | Unlogged drift (`drift_velocity_sigma`, `drift_linearity`) and detector-fixed residuals (`detector_fixed_pixel_z`, `detector_fixed_column_z`) |
+| **Repeated stratified CV** | 10 repeats × 5 folds (seed 20261218); each case predicted 10 times | Main estimate and split-to-split spread |
+| **Leave-one-specimen-out (LOSO)** | 6 folds, each holding out one specimen entirely | Generalisation to an unseen material |
+| **Leave-two-specimens-out (L2SO)** | All 15 specimen pairs held out | Harder specimen shift, with less training diversity |
+| **Nested selection** | Model choice made by inner CV inside each outer training fold | Removes model-selection optimism |
+| **Uncertainty** | Case bootstrap (95 % CI), Wilson intervals, within-specimen label permutation (30 permutations) | Statistical confidence with n = 30 |
 
-![Pair-residual matrices and diagnostic scatter by class](results/phase3b/figures/pair_matrix_physics.png)
+The outer splits are identical for every configuration, so comparisons are paired.
 
-*Figure 4. Physics-guided feature analysis.*
-- *(a) Noise-normalised pair-residual matrices log₁₀(1 + R_ij) for the three cases of Fig. 1: near-zero for
-  sample; a block step for instrument; growth with frame separation for beam.*
-- *(b) All 30 development cases on two S diagnostics. Beam separates cleanly; sample and instrument overlap,
-  and that overlap is where the remaining errors are.*
+**Metrics.** We report:
+- accuracy;
+- macro-F1 (the unweighted mean of per-class F1);
+- macro-F1 on the contested specimens (graphene and apoferritin);
+- the official challenge score, the mean of the last two ×100;
+- per-class precision, recall and F1, and confusion matrices.
 
-**B3: models and validation.**
+**Why accuracy is not enough.** Accuracy rewards getting the easy cases right. Beam on UiO-66 is fixed by the
+prior, and beam damage in general is distinctive. Accuracy also hides which class fails. Macro-F1 weights the
+three classes equally. The contested-specimen term measures performance exactly where specimen knowledge cannot
+help.
 
-*Model space.* The sweep covers 216 configurations:
-- 12 model families: logistic regression (L1, L2, elastic net), shrinkage LDA, regularised QDA, Gaussian NB,
-  kNN, linear and RBF SVM, random forest, extra trees, gradient boosting;
-- six feature sets;
-- three treatments of specimen metadata;
-- each configuration evaluated under three protocols.
+**What 30 cases allow.** One case moves accuracy by 3.3 points. The 95 % Wilson interval for 70 % accuracy is
+52–83 %, and bootstrap intervals on the challenge score span about 25–40 points. Differences of a few points
+between models are not meaningful.
 
-*Protocols.* All splits are identical across configurations:
-- repeated stratified 10×5 CV (seed 20261218);
-- leave-one-specimen-out (LOSO);
-- all 15 leave-two-specimens-out pairs (L2SO).
+**Leakage and selection-bias controls:**
+- automated tests assert disjoint folds and no specimen overlap in grouped protocols;
+- a spy estimator confirms that no validation case reaches any `fit` call;
+- the test features carry no labels;
+- the S extractor was frozen before any cross-validation;
+- the nested procedure scores the selection step itself.
 
-*Choosing the submitted model without optimism.* The **selection procedure itself** is validated by nested CV:
-inside every outer training fold, `SelectBestCandidate` picks one of 12 pre-declared candidates (logistic, LDA,
-RBF SVM and extra trees × {S, Phase-2-20 + S, F26 + S}, all with the prior).
+One caveat remains: the Phase 3A and 3B features were designed by people who had looked at the development
+images. Nested CV cannot remove that.
 
-*Uncertainty:*
-- case-bootstrap 95 % CIs;
-- Wilson intervals;
-- a within-specimen label-permutation test.
+**Development estimates versus hidden-test performance.** Every number below comes from cross-validation on the
+30 labelled development cases. The 60 test labels are hidden. This repository contains **no hidden-test score**
+and **does not record an official competition submission**.
 
-**B4: final fit and export.** The procedure was fitted once on all 30 development cases and selected `lda|S`
-(shrinkage LDA, k = 6 of the 11 S features). Configuration: [`configs/final_model.yaml`](configs/final_model.yaml).
-The test set is used only for prediction.
+## 6. Results
 
-## 5. Final results
+Sources: [`selection_summary.csv`](results/phase3b/experiments/selection_summary.csv),
+[`sweep_summary.csv`](results/phase3b/experiments/sweep_summary.csv),
+[`intervals.csv`](results/phase3b/uncertainty/intervals.csv),
+[`permutation_test.json`](results/phase3b/uncertainty/permutation_test.json). The technical report has the full
+tables.
 
-All numbers are cross-validated development estimates on 30 simulated cases. They come from
-[`selection_summary.csv`](results/phase3b/experiments/selection_summary.csv),
-[`intervals.csv`](results/phase3b/uncertainty/intervals.csv) and
-[`permutation_test.json`](results/phase3b/uncertainty/permutation_test.json).
+### 6.1 Headline: nested estimates of the complete selection procedure
 
-### 5.1 Nested estimates of the full selection procedure (the honest headline)
+| Features available to the procedure | Protocol | Accuracy (Wilson 95 %) | Macro-F1 | Contested F1 | **Challenge score** (bootstrap 95 %) |
+|---|---|---|---:|---:|---|
+| **Frozen 26 + S (submitted)** | Repeated 10×5 | **70.0 %** (52–83) | 69.3 | 75.2 | **72.3** (49.5–88.8) |
+| | LOSO | **80.0 %** (63–90) | 79.4 | 82.6 | **81.0** (59.7–94.5) |
+| | L2SO | **73.3 %** (56–86) | 72.5 | 55.0 | **63.7** (48.1–74.1) |
+| Frozen 26 only | Repeated 10×5 | 63.3 % (46–78) | 62.4 | 42.9 | 52.6 (33.1–71.3) |
+| | LOSO | 60.0 % (42–75) | 60.0 | 27.5 | 43.8 (27.3–58.7) |
+| | L2SO | 63.3 % (46–78) | 61.9 | 29.6 | 45.8 (27.7–61.7) |
 
-| Features | Protocol | Accuracy | Macro-F1 | Contested F1 | **Challenge score** | Score 95 % CI (bootstrap) |
-|---|---|---:|---:|---:|---:|---|
-| **S (submitted)** | Repeated stratified 10×5 | **70.0 %** | 69.3 | 75.2 | **72.3** | 49.5–88.8 |
-| **S (submitted)** | Leave-one-specimen-out | **80.0 %** | 79.4 | 82.6 | **81.0** | 59.7–94.5 |
-| **S (submitted)** | Leave-two-specimens-out | **73.3 %** | 72.5 | 55.0 | **63.7** | 48.1–74.1 |
-| Frozen 26 only | Repeated stratified 10×5 | 63.3 % | 62.4 | 42.9 | 52.6 | 33.1–71.3 |
-| Frozen 26 only | Leave-one-specimen-out | 60.0 % | 60.0 | 27.5 | 43.8 | 27.3–58.7 |
-| Frozen 26 only | Leave-two-specimens-out | 63.3 % | 61.9 | 29.6 | 45.8 | 27.7–61.7 |
+Reference points:
 
-For reference, the public baseline scores 50.2 on the test set.
+| Method | Challenge score |
+|---|---:|
+| Public baseline (challenge README, **test** set) | 50.2 |
+| Public baseline (development set, fitted rules, not cross-validated) | 51.2 |
+| Phase 2 best (best-of-14, optimistic) | 53.7 |
 
-- **Wilson interval.** With n = 30, the 95 % Wilson interval for 70 % accuracy is 52–83 %.
-- **Permutation test** (selected candidate, repeated 5×5 CV, labels permuted within specimen, 30
-  permutations): observed score 80.3; null mean 36.4 ± 11.9; p = 0.032.
+Further statistics:
 
-### 5.2 Class-wise performance and confusion matrices (submitted procedure, nested)
+- **Per-repeat spread** (submitted procedure, repeated CV): 71.9 ± 4.9 (mean ± SD over the 10 repeats).
+- **Label-permutation test** on the selected candidate (repeated 5×5 CV, labels permuted within specimen):
+  observed 80.3, null 36.4 ± 11.9, **p = 0.032**, the smallest p-value attainable with 30 permutations.
 
-| Class | Precision / Recall / F1, repeated | Precision / Recall / F1, LOSO | Precision / Recall / F1, L2SO |
+> **The 95 % accuracy target was not achieved.** The best honest estimate is 70–80 % accuracy, depending on the
+> protocol, with intervals reaching down to the low 50s.
+
+### 6.2 Class-wise performance and confusion matrices
+
+Submitted procedure, nested estimates; each cell shows precision / recall / F1:
+
+| Class | Repeated 10×5 | LOSO | L2SO |
 |---|---|---|---|
-| sample | 0.55 / 0.60 / 0.57 | 0.75 / 0.60 / 0.67 | 0.62 / 0.50 / 0.56 |
-| instrument | 0.62 / 0.50 / 0.56 | 0.73 / 0.80 / 0.76 | 0.64 / 0.70 / 0.67 |
-| beam | 0.91 / 1.00 / 0.95 | 0.91 / 1.00 / 0.95 | 0.91 / 1.00 / 0.95 |
+| Sample | 0.55 / 0.60 / 0.57 | 0.75 / 0.60 / 0.67 | 0.62 / 0.50 / 0.56 |
+| Instrument | 0.62 / 0.50 / 0.56 | 0.73 / 0.80 / 0.76 | 0.64 / 0.70 / 0.67 |
+| Beam | 0.91 / 1.00 / 0.95 | 0.91 / 1.00 / 0.95 | 0.91 / 1.00 / 0.95 |
 
-Confusion matrices: rows = true (sample, instrument, beam); columns = predicted, same order.
+Confusion matrices: rows are the true class and columns the predicted class, both in the order sample,
+instrument, beam:
 
-| Repeated stratified 10×5 | Leave-one-specimen-out | Leave-two-specimens-out |
+| Repeated 10×5 | LOSO | L2SO |
+|:---:|:---:|:---:|
+| `6  3  1`<br>`5  5  0`<br>`0  0 10` | `6  3  1`<br>`2  8  0`<br>`0  0 10` | `5  4  1`<br>`3  7  0`<br>`0  0 10` |
+
+<p align="center">
+  <img src="results/phase3b/figures/confusion_matrices.png" alt="Confusion matrices across the project" width="100%">
+</p>
+<p align="center"><em>Figure 6. Development-set confusion matrices across the project: the public baseline (rules fitted on dev),
+Phase 2 LDA with specimen, the frozen-26 logistic reference with prior, the selected candidate lda|S evaluated
+directly (repeated CV and LOSO), and the nested selection procedure (repeated CV, the unbiased estimate above).</em></p>
+
+<p align="center">
+  <img src="results/phase3b/figures/per_class_recall.png" alt="Per-class recall under repeated CV" width="72%">
+</p>
+<p align="center"><em>Figure 7. Per-class recall under repeated CV for successive representations. The rightmost group is the selected
+candidate lda|S evaluated directly, not the nested procedure. The dotted line marks the 95 % target.</em></p>
+
+### 6.3 Model-family comparison
+
+<p align="center">
+  <img src="results/phase3b/figures/model_comparison.png" alt="Twelve model families on frozen versus pairwise features" width="92%">
+</p>
+<p align="center"><em>Figure 8. All 12 model families with the README prior, on the frozen 26 features (left) and on S (right). Bars:
+repeated-CV per-repeat mean ± SD; diamonds: LOSO; dotted line: public baseline on test (50.2). These are sweep
+results (one configuration per family), not nested estimates.</em></p>
+
+Mean challenge score over the 12 families (README prior):
+
+| Feature set | Repeated 10×5 | LOSO | L2SO |
+|---|---:|---:|---:|
+| Phase 2 (20) | 42.3 | 41.7 | 42.4 |
+| Phase 2 + 3 Phase 3A features (23) | 43.0 | 38.7 | 41.8 |
+| Frozen 26 | 41.8 | 41.0 | 42.9 |
+| Phase 2 + S | 77.1 | 58.3 | 65.1 |
+| Frozen 26 + S | 73.1 | 62.1 | 64.0 |
+| **S** | **77.7** | **79.6** | **82.0** |
+
+All 12 families improve with S under every protocol, by 21–55 points over the frozen 26 features (20.7–55.4,
+depending on family and protocol). The best frozen-feature family is still below the worst S family under
+repeated CV. The representation, not the choice of classifier, determines performance.
+
+### 6.4 Feature and metadata ablation
+
+<p align="center">
+  <img src="results/phase3b/figures/ablation_feature_sets_metadata.png" alt="Feature-set and metadata ablation" width="92%">
+</p>
+<p align="center"><em>Figure 9. Ablation for one model family (L2 logistic regression, nested tuning) across the six feature sets and three
+specimen treatments, under each protocol.</em></p>
+
+- **S alone dominates.** Appending the frozen features to S lowers specimen-held-out scores: the extra
+  dimensions add specimen-specific variation that does not transfer.
+- **Learned specimen encoding does not help.** One-hot specimen encoding never improves specimen-held-out
+  performance. For L2 logistic on S under LOSO, it falls from 82.0 to 74.0.
+- **The fixed prior helps only the weaker features.** It helps the frozen features and is neutral for S.
+
+### 6.5 Validation stability
+
+<p align="center">
+  <img src="results/phase3b/figures/validation_stability.png" alt="Challenge score per CV repeat" width="72%">
+</p>
+<p align="center"><em>Figure 10. Challenge score for each of the 10 repeats of 5-fold stratified CV (bar = mean). The selected candidate
+lda|S, evaluated directly, scores above every repeat of the three earlier representations, with a much smaller
+spread.</em></p>
+
+### 6.6 Generalisation across unseen specimens
+
+<p align="center">
+  <img src="results/phase3b/figures/loso_per_specimen.png" alt="Leave-one-specimen-out accuracy per specimen" width="72%">
+</p>
+<p align="center"><em>Figure 11. Accuracy on each held-out specimen (correct / cases above each bar): frozen-26 logistic with prior
+(grey) versus the selected candidate lda|S (blue).</em></p>
+
+The pairwise diagnostics transfer best to the **contested** specimens:
+
+| Specimen | Selected candidate (`lda\|S`) | Frozen-26 logistic + prior |
+|---|---:|---:|
+| graphene | 7/7 | 3/7 |
+| apoferritin | 5/7 | 3/7 |
+| `au` | 3/4 | 4/4 |
+| `si` | 2/4 | 3/4 |
+| `sto` | 2/4 | 2/4 |
+| `mof` | 4/4 (decided by the prior) | 4/4 |
+
+Silicon and SrTiO₃ stay hard, because their periodic lattices obscure small shifts and steps. Gold and silicon
+are each one case worse with S than with the frozen features.
+
+## 7. Scientific findings and discussion
+
+**1. Change has to be described as a time course, not a snapshot.** The frozen features summarise change
+relative to the first frame. Across 12 model families they average a challenge score of about 42, below the
+public baseline. Describing the full 10-pair residual matrix, and asking whether it looks like a *step* or a
+*dose-driven accumulation*, raises the same families to about 78–82 on S. We attribute the gain to making the
+measurement noise-calibrated (residuals in units of Poisson variance) and temporal.
+
+**2. Beam damage is reliably recognised because its physics is distinctive.** Dose damage accumulates
+monotonically: frames further apart differ more. No other origin produces that pattern. Beam recall is 1.0 in
+every protocol. The final model's coefficients confirm it: progressive-model gain and the end-to-adjacent change
+ratio point to beam. The only false-beam error is a single sample case (for the selected candidate, apoferritin case-085), which
+keeps beam precision at 0.91.
+
+<p align="center">
+  <img src="results/phase3b/figures/final_model_coefficients.png" alt="Final LDA coefficients" width="66%">
+</p>
+<p align="center"><em>Figure 12. Standardised coefficients of the final LDA on its six selected diagnostics. Progressive-model gain and
+end-to-adjacent ratio point to beam. Step-minus-progressive, adjacent-step ratio and step-model gain point to
+instrument. A low maximum pair excess points to sample.</em></p>
+
+**3. Sample versus instrument is the unresolved boundary.** All three confusion matrices share one pattern:
+
+- beam is clean;
+- 5–8 of the 30 cases are sample ↔ instrument confusions;
+- one further sample case is predicted as beam.
+
+These errors are therefore not all sample ↔ instrument. Case-level analysis of the selected candidate (repeated
+CV) traces the confusions to identifiable physics:
+
+| Error | Cases | Cause |
 |---|---|---|
-| `[6 3 1]`<br>`[5 5 0]`<br>`[0 0 10]` | `[6 3 1]`<br>`[2 8 0]`<br>`[0 0 10]` | `[5 4 1]`<br>`[3 7 0]`<br>`[0 0 10]` |
+| Instrument → sample | SrTiO₃, two cases | Periodic-lattice aliasing |
+| Instrument → sample | Si, one case | Large unlogged drift, while drift also occurs in genuine sample cases |
+| Instrument → sample | Apoferritin, one case | A weak, late step at frame 5 |
+| Sample → instrument | Si and SrTiO₃ | Texture-limited residual floors mimic a step |
 
-![Confusion matrices for baseline, Phase 2, frozen and final models](results/phase3b/figures/confusion_matrices.png)
+With only five frames, one noisy pair can resemble a step.
 
-*Figure 5. Confusion matrices on the 30 development cases. Panels:*
-- *official baseline (rules fitted on dev);*
-- *Phase 2 LDA with specimen;*
-- *frozen F26 logistic with the prior;*
-- *the final selected candidate (`lda|S`) under repeated CV and under LOSO;*
-- *the **nested selection procedure** (repeated CV).*
+**4. Generalisation depends on which specimens are seen in training.** Contested-specimen F1 is 82.6 under LOSO
+but 55.0 under L2SO. Removing two materials at once removes much of the evidence for what normal residual floors
+look like. The procedure transfers well to unseen *contested* specimens, yet remains sensitive to training
+diversity.
 
-*The "Final model" panels evaluate the single selected candidate. The nested panel is the unbiased estimate of
-the procedure, and its numbers match Section 5.1.*
+**5. Specimen knowledge is useful only as physics, not as a feature.** Encoding the README's physical
+admissibility statements as a fixed mask is safe. Letting a model learn specimen identity hurts held-out
+specimens. The pairwise diagnostics already respect the prior without it.
 
-### 5.3 Model and feature-set comparison
+**Scientific implication.** On this simulated benchmark, the origin of change in short TEM series is largely
+recoverable from a handful of noise-calibrated temporal statistics. The remaining ambiguity is physical, not
+algorithmic: separating a small optical step from shot noise on a periodic or low-dose specimen requires better
+measurements of focus and astigmatism, not a larger classifier.
 
-![Model comparison on frozen versus supplementary features](results/phase3b/figures/model_comparison.png)
+## 8. Limitations and future work
 
-*Figure 6. The 12 model families from the sweep (README prior, metadata-free numeric inputs) on the frozen 26
-features (left) and the S diagnostics (right). Bars show the repeated-CV per-repeat mean ± SD; diamonds show
-LOSO; the dotted line is the public baseline on test (50.2). These are sweep results, not nested estimates.*
+**Limitations**
 
-Mean challenge score across the 12 model families in the sweep (prior):
+- **Small labelled set.** 30 cases, 10 per class. Every estimate carries wide intervals (Section 6.1), and the
+  ranking of close models is not reliable.
+- **Limited specimen diversity.** Six specimens, some with four development cases. LOSO folds are small, and
+  `mof` is beam-only by design and decided by the prior.
+- **Persistent sample ↔ instrument confusion,** concentrated in SrTiO₃, Si and low-dose apoferritin.
+- **Features designed on the same data.** The Phase 3A and Phase 3B features were designed after inspecting
+  development images. Freezing and nested CV limit, but cannot remove, this optimism, so test performance may be
+  lower.
+- **Uncalibrated scores.** Shrinkage-LDA class scores are overconfident; several errors carry scores near 1. No
+  abstention threshold could be validated on 30 cases.
+- **Possible class imbalance in the predictions.** 12 of the 60 test predictions are instrument, although the
+  README states the test classes are balanced. Instrument is probably under-predicted. The predictions were not
+  adjusted.
+- **Simulated data.** All data come from one simulator. Performance on experimental TEM series is untested.
+- **Refinement stage not run.** It (feature scaling variants, a hierarchical classifier, in-fold decision
+  offsets, ensembles) is implemented and unit-tested, but was not run for lack of time. No results are claimed
+  for it.
 
-| Protocol | Frozen 26 | Phase-2-20 + S | F26 + S | **S** |
-|---|---:|---:|---:|---:|
-| Repeated 10×5 | 41.8 | 77.1 | 73.1 | **77.7** |
-| LOSO | 41.0 | 58.3 | 62.1 | **79.6** |
-| L2SO | 42.9 | 65.1 | 64.0 | **82.0** |
+**Future work** (proposed, not yet carried out)
 
-The feature representation, not the classifier, limits performance. Adding the frozen features to S *lowers*
-specimen-held-out performance.
+- Lattice-aware registration for periodic crystals, to separate aliasing from genuine steps.
+- Explicit per-frame estimation of defocus and astigmatism from the Fourier transform (Thon rings), giving a
+  direct physical test for optical steps.
+- Probability calibration and abstention ("uncertain") once more labelled data are available.
+- More specimens and longer series, generated with the same simulator, to test generalisation beyond six
+  materials.
+- Validation on experimental TEM series with independently known origins.
 
-![Feature-set and metadata ablation for L2 logistic regression](results/phase3b/figures/ablation_feature_sets_metadata.png)
+## 9. Final predictions
 
-*Figure 7. Feature-set and metadata ablation for one model family only (L2 logistic regression), under all three
-protocols.*
+[`submission/predictions.csv`](submission/predictions.csv) is the project's prediction file for the 60 test
+cases.
 
-### 5.4 Validation stability and generalisation across specimens
+| Property | Value |
+|---|---|
+| Format | CSV, header `case,origin`, 60 rows, one per official test case; labels in {sample, instrument, beam} |
+| Produced by | `python -m src.phase3b.predict` from [`configs/final_model.yaml`](configs/final_model.yaml), fitted on the 30 development cases only |
+| Selected model | `lda\|S`: shrinkage LDA on six pairwise diagnostics + README prior |
+| SHA-256 | `6160ff6239e4476419e7441db2d65fc4cd2b8b899b7cbcf01df42a367a4dcc9f` (regenerated byte-identically) |
+| Predicted counts | 25 sample · 12 instrument · 23 beam |
+| Provenance | Input checksums and selection scores in [`final_model_manifest.json`](results/phase3b/final/final_model_manifest.json); per-case scores and a low-confidence flag in [`test_predictions_detailed.csv`](results/phase3b/final/test_predictions_detailed.csv) |
 
-![Score per repeat of stratified CV](results/phase3b/figures/validation_stability.png)
+**What has been validated.** The file has the correct header and the 60 unique case IDs of the official test
+split, and its labels are valid. The unmodified official scorer parses it
+([acceptance record](results/phase3b/final/official_scorer_acceptance.json)).
 
-*Figure 8. Challenge score for each of the 10 repeats of 5-fold stratified CV. "Final model" is the selected
-candidate `lda|S` evaluated directly, not the nested procedure.*
+**What has not.** This is a *format* check only. The hidden test labels were never accessed, so the file's
+accuracy is unknown. The predicted counts are not evidence of correctness.
 
-![Leave-one-specimen-out accuracy per held-out specimen](results/phase3b/figures/loso_per_specimen.png)
-
-*Figure 9. Leave-one-specimen-out accuracy for each held-out specimen: frozen F26 logistic with prior (grey)
-versus the selected candidate `lda|S` (blue).*
-- *The S features help most on the contested specimens (`gr`, `bio`).*
-- *`si` and `sto` remain hard: periodic lattices make sample and instrument look alike.*
-
-![Standardised coefficients of the final LDA](results/phase3b/figures/final_model_coefficients.png)
-
-*Figure 10. Standardised coefficients of the final LDA ([CSV](results/phase3b/final_model_coefficients.csv)).*
-- *Progressive-model gain and end-to-adjacent ratio point to beam.*
-- *Step-minus-progressive, adjacent-step ratio and step-model gain point to instrument.*
-- *Low maximum pair excess points to sample.*
-
-*This matches the physical expectations of Section 1.*
-
-## 6. Final predictions
-
-[`submission/predictions.csv`](submission/predictions.csv): header `case,origin`, 60 rows, one per official test
-case.
-
-- **Label counts:** 25 `sample`, 12 `instrument`, 23 `beam`.
-- **SHA-256:** `6160ff6239e4476419e7441db2d65fc4cd2b8b899b7cbcf01df42a367a4dcc9f`.
-- **Regeneration.** Byte-identical from [`configs/final_model.yaml`](configs/final_model.yaml) with
-  `python -m src.phase3b.predict`.
-- **Validation.** Format and case IDs are checked against the official split. The file is accepted by the
-  unmodified official scorer ([acceptance record](results/phase3b/final/official_scorer_acceptance.json)).
-- **Details.** Per-case probabilities and low-confidence flags are in
-  [`test_predictions_detailed.csv`](results/phase3b/final/test_predictions_detailed.csv). Provenance and input
-  checksums are in [`final_model_manifest.json`](results/phase3b/final/final_model_manifest.json).
-
-The test-label distribution is unknown to the team. The predicted counts are not evidence of test accuracy.
-
-## 7. Findings
-
-1. **Temporal pattern beats case-level summaries.** Modelling the full 10-pair residual matrix (step versus
-   progressive change) lifts the nested challenge score from 43.8–52.6 (frozen 26) to 63.7–81.0 (S),
-   consistently across protocols.
-2. **Beam damage is solved on this data.** Recall is 1.0 under every protocol, because dose damage has a
-   distinctive progressive signature.
-3. **Sample versus instrument is the open problem.** Sample ↔ instrument confusions account for 5–8 of the
-   30 cases per protocol. The only other error is one sample case predicted as beam. The confusions concentrate
-   in periodic crystals (SrTiO₃, Si) and low-dose apoferritin, where a small optical step resembles noise.
-4. **Specimen shift matters.** Contested-specimen F1 falls from 82.6 (LOSO) to 55.0 (L2SO) when two specimens are
-   held out together, so the estimates depend on which specimens appear in training.
-5. **Specimen knowledge helps only as a fixed physical prior.** The README admissibility statements are applied
-   as a fixed mask. Averaged over all sweep configurations, the prior gives a small gain over metadata-free inputs
-   (LOSO 53.6 vs 49.5; L2SO 56.4 vs 52.3). Learned specimen one-hot encodings give no gain under
-   specimen-held-out protocols (LOSO 50.3, L2SO 51.2).
-
-## 8. Limitations
-
-- **Small sample.** There are only 30 labelled cases. Confidence intervals are wide (Section 5.1), and small
-  differences between models are not significant.
-- **Development estimates only.** All performance numbers are cross-validated estimates on simulated development
-  data. Hidden-test performance is unknown, and no claim of 95 % accuracy is made.
-- **Simulated data.** The series come from the TEM-view simulator. Transfer to experimental microscopes
-  (different noise, drift and damage models) is untested.
-- **Supplementary features were designed after seeing development frames.** The S diagnostics were designed
-  after B1 inspection of the (label-free) development frames. They were frozen by SHA-256 before any
-  cross-validation, but this step is exploratory by construction.
-- **Unfinished refinement stage.** The B2 refinement stage (scaling, hierarchy, ensembles) is implemented and
-  tested but was not run for time, and no result is claimed from it.
-
-## 9. Repository structure
+## 10. Repository structure
 
 ```text
-.
-├── official/                  # Official challenge repository (Git submodule, pinned, unmodified)
-├── src/
-│   ├── phase1_analysis.py     # Phase 1 baseline audit
-│   ├── phase2/                # Registration, detector maps, 20 features, models, ablations, figures
-│   ├── phase3a1/ phase3a2/ phase3a3/   # Physical audit, 6 physics features, 26-feature freeze
-│   └── phase3b/               # B1 audit, S diagnostics, experiments, selection, uncertainty, prediction,
-│                              # figures, literature verification, document builders
-├── configs/                   # phase3b.yaml (experiments), final_model.yaml (submitted model)
-├── tests/                     # pytest suite: integrity, schema, leakage, scoring, format, documents
-├── submission/predictions.csv # Final predictions
-├── results/                   # Versioned outputs per phase (results/phase3b/: features, experiments, figures, final)
-├── figures/                   # Phase 1/2 audit and publication figures
-├── docs/                      # Papers, two-page paper, literature review, reports, references
-├── notebooks/                 # Notebook index (official starter notebook stays in the submodule)
-├── requirements-phase{1,2,3b}.txt, requirements-docs.txt, environment.yml
-└── THIRD_PARTY_NOTICES.md
+TEM-Hackathon-2026/
+├── official/                 Official challenge repository (Git submodule, pinned, unmodified)
+│
+├── src/                      Source code, one package per phase
+│   ├── phase1_analysis.py    Dataset inventory and baseline audit
+│   ├── phase2/               Registration, detector persistence, 20 features, models, ablations
+│   ├── phase3a1/             Physical audit of instrument failures
+│   ├── phase3a2/             Six physics features + synthetic validation
+│   ├── phase3a3/             End-to-end audit and 26-feature freeze
+│   └── phase3b/              Pairwise diagnostics, experiments, nested selection, uncertainty,
+│                             prediction, figures, document builders
+│
+├── configs/                  phase3b.yaml (experiment grid) · final_model.yaml (submitted model)
+├── tests/                    pytest suite: integrity, schema, leakage, scoring, submission format, documents
+├── submission/               predictions.csv: final test predictions
+│
+├── results/                  Versioned outputs per phase
+│   ├── phase3a1–3a3/         Audit tables, validated features, frozen schema, handover
+│   └── phase3b/              features/ · experiments/ · uncertainty/ · final/ · figures/
+├── figures/                  Phase 1–2 audit and publication figures
+│
+├── docs/                     Research paper, two-page paper, technical report, literature review,
+│                             reproducibility guide, project audit, verified references
+├── notebooks/                Notebook index (the official starter notebook stays in the submodule)
+└── requirements-*.txt · environment.yml · THIRD_PARTY_NOTICES.md
 ```
 
-## 10. Installation and reproducibility
+## 11. Reproducibility and installation
+
+**Requirements.** Python 3.13 (3.13.3 was used) and a CPU only, no GPU. The pinned scientific stack is in
+[`requirements-phase3b.txt`](requirements-phase3b.txt): NumPy 2.3.1, SciPy 1.16.0, pandas 2.3.1, scikit-learn
+1.7.1. Document builds additionally need [`requirements-docs.txt`](requirements-docs.txt) and LibreOffice; the
+full paper also needs Chromium.
 
 ```bash
 git clone --recurse-submodules https://github.com/Nuga-D/TEM-Hackathon-2026.git
 cd TEM-Hackathon-2026
-git -C official rev-parse HEAD        # must print 8cc3755640e0c2b881a4c56113390a2a989ed2cc
+git -C official rev-parse HEAD     # expect 8cc3755640e0c2b881a4c56113390a2a989ed2cc
 
-python3.13 -m venv .venv && source .venv/bin/activate   # Python 3.13.3 was used; environment.yml for Conda
-python -m pip install -r requirements-phase3b.txt        # pinned scientific stack (CPU only, no GPU)
-python -m pip install -r requirements-docs.txt           # only to rebuild the papers
-
+python3.13 -m venv .venv && source .venv/bin/activate     # or: conda env create -f environment.yml
+python -m pip install -r requirements-phase3b.txt
 export OMP_NUM_THREADS=1
-python -m pytest tests -q                       # integrity, schema, leakage, scoring, format, documents
-python -m src.phase3b.predict                   # fit on 30 dev cases → submission/predictions.csv (byte-identical)
-python -m src.phase3b.predict --validate-only   # structural validation of the submission
 ```
 
-**Full Phase 3B pipeline** (feature extraction, 216-configuration sweep, nested selection, uncertainty,
-figures):
+**Verify and regenerate the predictions** (a few minutes):
 
 ```bash
-python -m src.phase3b.extract_frozen_features --split dev   # and --split test
-python -m src.phase3b.supplementary --split dev             # and --split test
+python -m pytest tests -q                       # 30 tests: integrity, schema, leakage, scoring, format, documents
+python -m src.phase3b.predict                   # refit on the 30 dev cases → submission/predictions.csv
+sha256sum submission/predictions.csv            # expect 6160ff62…4dcc9f
+python -m src.phase3b.predict --validate-only   # structural validation against the official test split
+```
+
+**Reproduce the Phase 3B experiments.** The sweep takes about 1–2 h on 8 cores and the nested selection about
+35 min.
+
+```bash
+python -m src.phase3b.extract_frozen_features --split dev     # repeat with --split test
+python -m src.phase3b.supplementary --split dev               # repeat with --split test
 sha256sum -c results/phase3b/features/supplementary_v1_freeze.sha256
-python -m src.phase3b.experiments --stage sweep
-python -m src.phase3b.experiments --stage selection
-python -m src.phase3b.uncertainty --permutations 30
-python -m src.phase3b.report_figures
-python -m src.phase3b.methodology_diagram
-python -m src.phase3b.physics_figure
+python -m src.phase3b.experiments --stage sweep               # 216 configurations × 3 protocols
+python -m src.phase3b.experiments --stage selection           # nested estimates of the selection procedure
+python -m src.phase3b.uncertainty --permutations 30           # bootstrap, Wilson, permutation test
+python -m src.phase3b.report_figures                          # results figures
+python -m src.phase3b.methodology_diagram                     # workflow figure (SVG, PDF, PNG)
+python -m src.phase3b.physics_figure                          # pair-residual figure
 ```
 
-**Documents.** These need LibreOffice; the full paper also needs Chromium.
+**Rebuild the papers:**
 
 ```bash
-python -m src.phase3b.build_two_page_paper   # two-column DOCX → LibreOffice PDF; fails unless exactly 2 pages
-python -m src.phase3b.build_documents        # full paper + two-page paper, citation and 2022–2026 date audit
-python -m src.phase3b.verify_references      # Crossref/DOI verification of the bibliography (network)
+python -m pip install -r requirements-docs.txt
+python -m src.phase3b.build_two_page_paper    # two-column DOCX → LibreOffice PDF; fails unless exactly 2 pages
+python -m src.phase3b.build_documents         # full paper + two-page paper, citation and 2022–2026 date audit
 ```
 
-**Earlier phases.** These use the same environment; [`requirements-phase2.txt`](requirements-phase2.txt)
-suffices.
+**Earlier phases.** Phase 2 needs only [`requirements-phase2.txt`](requirements-phase2.txt):
 
 ```bash
 python official/challenges/05-sample-instrument-beam/baseline.py \
        official/challenges/05-sample-instrument-beam/data results/official_baseline_predictions.csv
 python src/phase1_analysis.py
 for m in validate_registration validate_detector features modeling ablation visualize_phase2 verify_phase2; do
-  python -m src.phase2.$m; done
-python -m src.phase3a1.audit_instrument_failures && python -m src.phase3a1.verify_audit
-python -m src.phase3a3.validation && python -m src.phase3a3.freeze_and_verify && python -m src.phase3a3.verify_phase3a3
+  python -m src.phase2.$m
+done
 ```
 
-Phase 3A.2 synthetic validation additionally needs Node.js and a local, git-ignored checkout of TEM-view at
-commit `54f8bba11a448ea0872020695580ede2923d27b8` in `_external/TEM-view`. See
-[`results/phase3a2/README.md`](results/phase3a2/README.md).
+The Phase 3A steps are documented in each phase's README:
+- [3A.1](results/phase3a1/README.md);
+- [3A.2](results/phase3a2/README.md): its synthetic validation also needs Node.js and a local TEM-view checkout;
+- [3A.3](results/phase3a3/README.md).
 
-Every command, expected output, runtime and checksum is listed in
-[`docs/REPRODUCIBILITY_GUIDE.md`](docs/REPRODUCIBILITY_GUIDE.md) (Phase 3B) and
-[`docs/phase2/REPRODUCIBILITY.md`](docs/phase2/REPRODUCIBILITY.md) (Phase 2).
+The [reproducibility guide](docs/REPRODUCIBILITY_GUIDE.md) lists every command with expected outputs, runtimes
+and checksums. Phase 2 has its own [reproduction guide](docs/phase2/REPRODUCIBILITY.md).
 
-## 11. Documents and references
+## 12. Research documentation and references
 
-| Document | Contents |
+| Document | Description |
 |---|---|
-| [Two-page research paper (PDF)](docs/TWO_PAGE_RESEARCH_SUMMARY.pdf) · [DOCX](docs/TWO_PAGE_RESEARCH_SUMMARY.docx) | IEEE-style two-column paper: problem, data, methodology, physics analysis, validation tables, discussion, limitations, 13 references |
-| [Full research paper (PDF)](docs/FINAL_RESEARCH_PAPER.pdf) · [DOCX](docs/FINAL_RESEARCH_PAPER.docx) · [Markdown](docs/FINAL_RESEARCH_PAPER.md) | Complete paper with all experiments |
-| [Literature review](docs/VALENCY_LITERATURE_REVIEW.md) | Search log, reference-to-claim map, 22 references from 2022–2026 |
-| [Verified bibliography](docs/references/verified_references.json) | DOI, publication date and status of every reference, verified via Crossref |
-| [Final technical report](docs/FINAL_TECHNICAL_REPORT.md) | Phase 3B design decisions, error analysis, all results |
-| [Reproducibility guide](docs/REPRODUCIBILITY_GUIDE.md) | Commands, determinism, checksums, prediction provenance |
-| [Project audit](docs/FINAL_PROJECT_AUDIT.md) | Integrity, leakage and deliverable audit |
+| [**Research paper**](docs/FINAL_RESEARCH_PAPER.pdf) ([DOCX](docs/FINAL_RESEARCH_PAPER.docx), [Markdown](docs/FINAL_RESEARCH_PAPER.md)) | Full paper: background, methods, all experiments, discussion |
+| [**Two-page paper**](docs/TWO_PAGE_RESEARCH_SUMMARY.pdf) ([DOCX](docs/TWO_PAGE_RESEARCH_SUMMARY.docx)) | IEEE-style two-column condensed paper with validation tables and 13 references |
+| [Technical report](docs/FINAL_TECHNICAL_REPORT.md) | Phase 3B design decisions, full result tables, error analysis, prediction generation |
+| [Literature review](docs/VALENCY_LITERATURE_REVIEW.md) | Search log and claim-to-source map; 22 references, all published 2022–2026 |
+| [Verified bibliography](docs/references/verified_references.json) | DOI, publication date and status of each reference, checked against Crossref |
+| [Reproducibility guide](docs/REPRODUCIBILITY_GUIDE.md) | Environment, commands, determinism, checksums, prediction provenance |
+| [Project audit](docs/FINAL_PROJECT_AUDIT.md) | Integrity, leakage and deliverable audit of all phases |
+| [Phase 1 report](docs/PHASE1_TECHNICAL_REPORT.md) · [Phase 2 report](docs/phase2/PHASE2_TECHNICAL_REPORT.md) | Baseline audit; registration and physics features |
+| [Phase 3A.1](results/phase3a1/PHASE3A1_PHYSICAL_AUDIT_REPORT.md) · [3A.2](results/phase3a2/PHASE3A2_FEATURE_DEVELOPMENT_REPORT.md) · [3A.3](results/phase3a3/PHASE3A3_FINAL_PHYSICS_REPORT.md) | Physical audit, feature validation, frozen schema |
 
-All literature cited in the papers was published between 1 January 2022 and 18 December 2026. Official challenge
-material keeps its original licence; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+---
+
+**Authors.** Umar Farooq, David Adenuga and Asmaa Elsaeed Ali Kashef. Team TEM-Hackathon-2026, TEM-view
+Hackathon 2026, Challenge 1.10. Official challenge material keeps its original licence; see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
