@@ -117,7 +117,7 @@ sources.
 ## 3. Dataset and challenge design
 
 The official data are provided by the challenge organisers. They are included unmodified as the Git submodule
-[`official/`](official), pinned at commit `8cc3755640e0c2b881a4c56113390a2a989ed2cc` (licence in
+[`official/`](https://github.com/Advanced-EM/TEM-view-hackathon-2026/tree/8cc3755640e0c2b881a4c56113390a2a989ed2cc), pinned at commit `8cc3755640e0c2b881a4c56113390a2a989ed2cc` (licence in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)). The series were generated with the TEM-view simulator.
 
 | Property | Value |
