@@ -92,3 +92,8 @@ test_predictions*.csv
 !results/**
 !figures/
 !figures/**
+
+# Phase 3B: keep the regenerable experiment cache (~16 MB of JSON) and the non-submitted
+# alternative prediction file out of version control. submission/predictions.csv is tracked.
+results/phase3b/experiments/cache/
+results/phase3b/final/predictions_frozen_only.csv
